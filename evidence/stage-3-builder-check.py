@@ -18,7 +18,8 @@ sys.path.insert(0, TEST_DIR)
 import world_3 as sim  # noqa: E402
 
 STAGE3 = "/workspace/dark-factory-work/exposure-submission/stage-3"
-PORT = 8093
+PORT = int(os.environ.get("CHECK_PORT", "8093"))
+ONLY = os.environ.get("CHECK_PROFILE")
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 
@@ -26,12 +27,12 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     seeds = [int(s) for s in args] or [1, 2]
     largest = "--largest" in sys.argv
-    state_dir = "/tmp/exposure-state-s3"
+    state_dir = f"/tmp/exposure-state-s3-{PORT}"
     pathlib.Path(state_dir).mkdir(exist_ok=True)
     env = {**os.environ, "PORT": str(PORT), "STATE_PATH": f"{state_dir}/state.json",
            "IDEM_PATH": f"{state_dir}/idempotency.jsonl"}
     proc = subprocess.Popen([sys.executable, "-u", "app.py"], cwd=STAGE3, env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            stdout=open(f"{state_dir}/server.log", "w"), stderr=subprocess.STDOUT)
     try:
         for _ in range(300):
             try:
@@ -41,7 +42,7 @@ def main():
                 pass
             time.sleep(0.1)
         rows = []
-        for profile in sim.PROFILES:
+        for profile in [p for p in sim.PROFILES if ONLY in (None, p)]:
             for seed in seeds:
                 sizes = sim.largest(profile) if largest else {}
                 quarter = sim.make_quarter(seed, profile=profile, **sizes)
@@ -55,6 +56,7 @@ def main():
                 except Exception as error:  # pylint: disable=broad-exception-caught
                     row["broke"] = f"{type(error).__name__}: {error}"[:400]
                 row["slowest_seconds"] = round(http.slowest, 3)
+                row["truncated_plans"] = open(f"{state_dir}/server.log").read().count("truncated")
                 http.close()
                 rows.append(row)
                 print(json.dumps(row), flush=True)

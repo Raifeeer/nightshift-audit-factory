@@ -412,8 +412,8 @@ def recompute_advisory_exposures(a_id, day) -> None:
             STATE["exposures"].setdefault(d_id, {})[a_id] = day
 
 
-PLAN_BUDGET = 0.45          # seconds a plan may spend searching
-SEARCH_STATES = 40000       # most states one search may look at
+PLAN_STATES = 60000         # most search states one plan may look at (no clock involved)
+PLAN_STATS = {"truncated": 0}   # plans whose search hit that limit, for the logs
 
 
 class Deployment:
@@ -449,7 +449,7 @@ def make_plan(day, slots):
     """The starting policy: walk the open exposures by weight and add the oldest release
     that closes each and that rule 3 allows; when nothing more can be added that way, add
     the smallest set of upgrades of one deployment that closes the first exposure it can."""
-    deadline = time.monotonic() + PLAN_BUDGET
+    looked = [0]
     avail = {}
 
     def releases_of(key):
@@ -551,8 +551,6 @@ def make_plan(day, slots):
     def walk():
         """Add single upgrades until none is allowed."""
         while True:
-            if time.monotonic() > deadline:
-                return False
             if dirty:
                 i = heapq.heappop(dirty)
                 in_dirty.discard(i)
@@ -589,7 +587,6 @@ def make_plan(day, slots):
         own = parsed_ranges(STATE["advisories"][a_id])
         level = [{key: j} for j in range(start, len(keys)) if not inside_keys(keys[j], own)]
         seen = set()
-        looked = 0
 
         def extra_cost(chosen):
             total = 0
@@ -613,8 +610,11 @@ def make_plan(day, slots):
                 seen.add(state)
                 if ctx.dead.get(state, -1) >= remaining:
                     continue
-                looked += 1
-                if looked > SEARCH_STATES or time.monotonic() > deadline:
+                looked[0] += 1
+                if looked[0] > PLAN_STATES:
+                    if looked[0] == PLAN_STATES + 1:
+                        PLAN_STATS["truncated"] += 1
+                        print("plan search truncated on day", day, flush=True)
                     return None
                 if extra_cost(chosen) > remaining:
                     continue
@@ -648,8 +648,6 @@ def make_plan(day, slots):
             chosen = search(i)
             if chosen is not None:
                 found = (i, chosen)
-                break
-            if time.monotonic() > deadline:
                 break
         if found is None:
             break
