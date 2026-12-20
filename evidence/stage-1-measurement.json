@@ -1,0 +1,59 @@
+{
+  "stage": 1,
+  "reference": "evidence/reference/policy14_service.py (spec §14 starting policy, in-process)",
+  "delivered": "stage-1/ (app.py, Dockerfile, RUN.md)",
+  "method": "Play the same world_1.make_quarter scenarios against the reference (in-process) and the delivered service (HTTP on 127.0.0.1:8091) via world_1.World(...).play() + world_1.audit(...).",
+  "commands": [
+    "evidence/measure_delivered.py 1 2 3 4 5",
+    "evidence/measure_delivered.py 11 --largest",
+    "evidence/compare_strategies.py --largest 11 12"
+  ],
+  "quarters": [
+    {
+      "seed": 1, "sizes": {"deployments": 200, "teams": 8, "packages": 60, "advisories": 400, "days": 90},
+      "reference_loss": 71929400, "delivered_loss": 71929400, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.069, "broke": null
+    },
+    {
+      "seed": 2, "sizes": {"deployments": 200, "teams": 8, "packages": 60, "advisories": 400, "days": 90},
+      "reference_loss": 71666129, "delivered_loss": 71666129, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.069, "broke": null
+    },
+    {
+      "seed": 3, "sizes": {"deployments": 200, "teams": 8, "packages": 60, "advisories": 400, "days": 90},
+      "reference_loss": 79355806, "delivered_loss": 79355806, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.069, "broke": null
+    },
+    {
+      "seed": 4, "sizes": {"deployments": 200, "teams": 8, "packages": 60, "advisories": 400, "days": 90},
+      "reference_loss": 65829032, "delivered_loss": 65829032, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.069, "broke": null
+    },
+    {
+      "seed": 5, "sizes": {"deployments": 200, "teams": 8, "packages": 60, "advisories": 400, "days": 90},
+      "reference_loss": 69922675, "delivered_loss": 69922675, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.093, "broke": null
+    },
+    {
+      "seed": 11, "sizes": {"deployments": 300, "teams": 20, "packages": 100, "advisories": 600, "days": 180},
+      "reference_loss": 199469800, "delivered_loss": 199469800, "gap_closed_pct": 0.0,
+      "slowest_seconds": 0.111, "broke": null
+    }
+  ],
+  "summary": {
+    "mean_reference_loss_default": 71740608.4,
+    "mean_delivered_loss_default": 71740608.4,
+    "mean_gap_closed_pct": 0.0,
+    "max_slowest_seconds": 0.111,
+    "time_limit_seconds": 1.0,
+    "rules_broken": "none (world_1.audit passed on every quarter)"
+  },
+  "alternative_strategies": {
+    "close_all": {
+      "description": "Pick the oldest released version newer than the running one that lies outside the ranges of *every* advisory the deployment is currently open to on that package, instead of only the one advisory §14 considers.",
+      "largest_gain_pct": {"seed_11": 42.87, "seed_12": 35.36},
+      "smaller_gain_pct": "8-23 across seeds 1-7 at 100 deployments / 60 days"
+    }
+  },
+  "verdict": "ACCEPT"
+}
