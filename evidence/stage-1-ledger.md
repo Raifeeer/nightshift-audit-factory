@@ -134,6 +134,15 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   `evidence/review-spec-auditor/review-round2.md`, `results/round2/` (commit 27cbb5c).
 - Routed to builder 2026-12-20 for round 3.
 
+### Round 3 (revision 22ada75)
+
+- Builder fixed the /plans latency: `parse_version` is `lru_cache`d and the CloseAll target
+  is memoized per (deployment, package) instead of recomputed per exposure. `plan_perf_probe`
+  now reports `within_all_request_limits=True` (POST /plans 0.514 s, was 27.805 s); plan
+  semantics unchanged (largest seed 11 loss stays 113,962,328). Builder re-verified shipped
+  8/8, independent 528/528, selfcheck 52/52, quarter audit pass.
+- Routed to auditor and loss-optimizer 2026-12-20 for round-3 recheck. (pending)
+
 ### Round 2 — builder fix + CloseAll (applied 2026-12-20)
 
 - Applied the range fix above (`valid_advisory_body` now rejects a range object
