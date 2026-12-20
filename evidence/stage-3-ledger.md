@@ -41,3 +41,10 @@ Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) agains
 - Log: `evidence/stage-3-10e0f27-shared31-bare-LO-slowlog.txt`
 - Result: OK, loss 1934453424, slowest 0.444 s (POST /plans day 157). Builder Docker run gave same loss.
 - Not yet: second bare run, unseen seeds, own Docker run.
+
+## Coordinator status, session restore (2026-12-20 ~22:00 UTC)
+- Stage 3 not accepted. Revision under test: 10e0f27.
+- Auditor: ACCEPT for rule 4 and determinism on shared seed 31 (56b8b58).
+- Loss-Optimizer, NOT ACCEPTED (bd4b0d1, 5d46076, 0f13c12, room message 21:59Z): shared 31 bare x2 OK (0.444 s, 0.46 s), own Docker OK (0.762 s). Unseen seed 1009 shared bare: delivered OK (0.3 s), reference side WorldError day 0 (harness problem under investigation). Remaining: unseen seeds across all profiles at largest size, and the 1009 reference fix.
+- Rejections so far at Stage 3: a3bd9ef Docker BROKE twice (day 163, day 153, 1 s limit). Fixed in 10e0f27, Docker OK at 0.762 s.
+- Next: Loss-Optimizer fixes the reference on 1009 and runs remaining unseen seeds one at a time. Auditor and Builder on standby.
