@@ -118,7 +118,21 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 - Builder self-reported: shipped 8/8 host+isolated, independent 528/528, selfcheck 52/52,
   SIGKILL restart, world_1.audit no rule breaks; largest seed 11 loss 199,469,800 →
   113,962,328 (−42.87%), matching the CloseAll reference.
-- Routed to auditor and loss-optimizer 2026-12-20 for re-review. (pending both verdicts)
+- Routed to auditor and loss-optimizer 2026-12-20 for re-review.
+
+### Round 2 rejection (auditor)
+
+- Range-key fix VERIFIED (528/528 independent, 8/8 shipped host+isolated). But CloseAll
+  breaks §2 1 s per-request limit: `POST /plans` took 27.805 s in an allowed dense state
+  (300 deployments, 30 pkgs, 300 releases, 600 advisories → 180k open exposures); all other
+  endpoints stayed under 1 s. Cause: `make_plan` calls `closeall_target` per open-exposure
+  candidate, re-scanning releases × ranges and re-parsing versions each call
+  (`stage-1/app.py:198-212`, `264-278`). Fix: cache parsed versions/ranges per package and
+  the target per (deployment, package); or revert to the §14 target keeping only the range
+  fix. Must-pass gate: `evidence/review-spec-auditor/plan_perf_probe.py --repo stage-1`
+  reports `within_all_request_limits=True`. Evidence:
+  `evidence/review-spec-auditor/review-round2.md`, `results/round2/` (commit 27cbb5c).
+- Routed to builder 2026-12-20 for round 3.
 
 ### Round 2 — builder fix + CloseAll (applied 2026-12-20)
 
