@@ -139,6 +139,7 @@ def section_same(S, c):
 
 def section_yanks(S, c):
     A.must_reset(S, c)
+    c.post("/releases", token=FEED, key=key(), body=eco_body("heron", "libz", "1.0"))
     c.post("/releases", token=FEED, key=key(), body=eco_body("heron", "libz", "2.0"))
     c.post("/releases", token=FEED, key=key(), body=eco_body("heron", "libz", "2.1"))
     r, el, err = c.post("/yanks", token=FEED, key=key(),
@@ -194,6 +195,44 @@ def section_freezes(S, c):
         S.check("freeze.no_upgrade_on_frozen_day", not ups, f"d1 upgraded while frozen: {ups}")
 
 
+def section_slots(S, c):
+    # One heron upgrade to one version on four deployments takes one slot.
+    A.must_reset(S, c, A.fleet(deployments=4))
+    c.post("/releases", token=FEED, key=key(), body=eco_body("heron", "libz", "1.0"))
+    c.post("/releases", token=FEED, key=key(), body=eco_body("heron", "libz", "2.0"))
+    c.post("/advisories", token=FEED, key=key(), body={
+        "advisory_id": "S1", "ecosystem": "heron", "package": "libz",
+        "ranges": [{"introduced": None, "fixed": "2.0"}],
+        "severity": 80, "likelihood": 100, "day": 0})
+    for did in ("d1", "d2", "d3", "d4"):
+        c.post(f"/deployments/{did}/scans", token=SCANNER, key=key(), body={
+            "day": 0, "packages": [{"ecosystem": "heron", "package": "libz", "version": "1.0"}]})
+    r, el, err = c.post("/plans", token=OPS, key=key(), body={"day": 0, "slots": 1})
+    body = S.ok_json("slots.shared_plan", r, el, err, 201)
+    if body is not None:
+        ups = body.get("plan", {}).get("upgrades", [])
+        S.check("slots.shared_one_slot_all_deployments",
+                len(ups) == 4 and {u.get("version") for u in ups} == {"2.0"},
+                f"upgrades with slots=1: {ups}")
+    # Plain upgrades each take a slot of their own: slots=2 allows exactly two of three.
+    A.must_reset(S, c, A.fleet(deployments=3))
+    c.post("/releases", token=FEED, key=key(), body=eco_body(None, "tlib", "1.0.0"))
+    c.post("/releases", token=FEED, key=key(), body=eco_body(None, "tlib", "1.1.0"))
+    c.post("/advisories", token=FEED, key=key(), body={
+        "advisory_id": "S2", "package": "tlib",
+        "ranges": [{"introduced": None, "fixed": "1.1.0"}],
+        "severity": 80, "likelihood": 100, "day": 0})
+    for did in ("d1", "d2", "d3"):
+        c.post(f"/deployments/{did}/scans", token=SCANNER, key=key(), body={
+            "day": 0, "packages": [{"package": "tlib", "version": "1.0.0"}]})
+    r, el, err = c.post("/plans", token=OPS, key=key(), body={"day": 0, "slots": 2})
+    body = S.ok_json("slots.plain_plan", r, el, err, 201)
+    if body is not None:
+        ups = body.get("plan", {}).get("upgrades", [])
+        S.check("slots.plain_each_own_slot", len(ups) == 2,
+                f"plain upgrades with slots=2 (3 exposed): {len(ups)}")
+
+
 def section_import(S, c):
     A.must_reset(S, c)
     c.post("/releases", token=FEED, key=key(), body=eco_body(None, "libz", "1.0.0"))
@@ -244,7 +283,7 @@ def main():
         c = Client(base_url)
         try:
             for fn in (section_validation, section_versions, section_same, section_yanks,
-                       section_freezes, section_import, section_dashboard, section_latency):
+                       section_freezes, section_slots, section_import, section_dashboard, section_latency):
                 S.note("=== " + fn.__name__ + " ===")
                 fn(S, c)
         finally:

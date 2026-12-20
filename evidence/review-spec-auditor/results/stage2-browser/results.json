@@ -1,0 +1,42 @@
+[
+ [
+  "browser.before_open_hidden",
+  true,
+  "0 visible"
+ ],
+ [
+  "browser.wrong_token_error_visible",
+  true,
+  ""
+ ],
+ [
+  "browser.wrong_token_error_text",
+  true,
+  "'That is not the ops token. Check it and try again.'"
+ ],
+ [
+  "browser.summary_after_open",
+  true,
+  ""
+ ],
+ [
+  "browser.exposure_row_present",
+  true,
+  "rows=1"
+ ],
+ [
+  "browser.error_hidden_after_open",
+  true,
+  ""
+ ],
+ [
+  "browser.narrow_no_horizontal_overflow",
+  true,
+  ""
+ ],
+ [
+  "browser.no_external_requests",
+  true,
+  "external hosts: []"
+ ]
+]
