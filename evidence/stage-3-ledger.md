@@ -17,3 +17,6 @@
 - staggered 32: 1,054,406,139, 0.29, 0
 - standard 32: 900,950,141, 0.43, 0
 Cmd: `measure3.py --largest --profile P --base-url URL SEED` against `PORT=.. python3 stage-3/app.py`. Verdict: PASS; margin risk shared 31 at 0.88 s.
+
+### Provenance of the 58496c9 rows
+Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) against its own fresh server (`/tmp/r1..r6/out`, ports 18101-18106, order standard 31/32, shared 31/32, staggered 31/32), all six in parallel on 8 cores, finished 2026-12-20 06:06-06:09 -0400. Builder's `/tmp/opencode/l-*.log` rows are different runs; loss matches (deterministic seeds), wall-clock slowest differs by run (shared 31: 0.88 vs 0.915). Both under 1 s; solo run by Auditor pending.
