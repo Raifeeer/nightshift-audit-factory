@@ -1,0 +1,84 @@
+NOTE === section_requires ===
+PASS setup.reset
+PASS requires.bad.not_list_422
+FAIL requires.bad.eleven_422 -- expected 422 validation_failed with error envelope, got 201 '{"release":{"ecosystem":"plain","package":"app","version":"1.0.0","day":0,"requires":[{"package":"p0","range":{"introduced":null,"fixed":null}},{"package":"p1","range":{"introduced":null,"fixed":null}},{"package":"p2","range":{"introduced":null,"fixed":null}},{"package":"p3","range":{"introduced":nu'
+PASS requires.bad.self_name_422
+PASS requires.bad.duplicate_422
+PASS requires.bad.intro_ge_fixed_422
+PASS requires.bad.intro_eq_fixed_422
+PASS requires.bad.extra_key_422
+PASS requires.bad.missing_range_422
+PASS requires.bad.bad_bound_version_422
+PASS requires.bad.bad_package_422
+FAIL requires.ten_accepted_201 -- expected 201, got 409 {"error":{"code":"already_released","message":"already_released"}}
+PASS requires.none_shows_empty_list
+PASS requires.unreleased_target_201
+NOTE === section_via ===
+PASS setup.reset
+PASS via.spec_example.libz
+PASS setup.reset
+PASS via.chain.core_via_app
+PASS setup.reset
+PASS via.cycle.empty
+PASS setup.reset
+PASS via.self_top_level
+NOTE === section_as_of ===
+PASS setup.reset
+PASS as_of.exposures_match_live_at_day
+PASS as_of.summary_match_live_at_day
+PASS as_of.summary_day_field
+PASS as_of.exploited_false_before_flag
+PASS as_of.closed_after_upgrade
+PASS setup.reset
+PASS as_of.overdue_boundary_at_fix_by
+PASS as_of.overdue_after_fix_by
+PASS as_of.invalid.exposures.neg_422
+PASS as_of.invalid.summary.neg_422
+PASS as_of.invalid.exposures.text_422
+PASS as_of.invalid.summary.text_422
+PASS as_of.invalid.exposures.float_422
+PASS as_of.invalid.summary.float_422
+PASS as_of.invalid.exposures.empty_422
+PASS as_of.invalid.summary.empty_422
+PASS as_of.invalid.exposures.future_422
+PASS as_of.invalid.summary.future_422
+PASS as_of.invalid.exposures.leading_plus_422
+PASS as_of.invalid.summary.leading_plus_422
+PASS as_of.invalid.exposures.huge_422
+PASS as_of.invalid.summary.huge_422
+PASS as_of.accepted_last_day
+PASS setup.reset
+PASS as_of.dep_day1_settings_and_no_scan
+PASS as_of.dep_day2_scan
+PASS as_of.dep_now_criticality
+PASS as_of.dep_future_422
+PASS as_of.order_limit_first
+NOTE === section_plan_example ===
+PASS setup.reset
+PASS plan.example.slots3_within_slots
+PASS plan.example.slots3_rule3
+PASS plan.example.slots3_closes_libz
+PASS plan.example.slots3_three_upgrades
+PASS setup.reset
+PASS plan.example.slots2_within_slots
+PASS plan.example.slots2_rule3
+NOTE === <lambda> ===
+PASS setup.reset
+PASS import2.stage2_export_204
+PASS import2.replay_same_response
+PASS import2.new_release_requires_empty
+PASS import2.floor_below_422
+PASS import2.summary_floor_below_422
+PASS import2.floor_at_200
+PASS import2.wren_kept
+NOTE === section_latency ===
+PASS setup.reset
+PASS latency.concurrent_reads_under_1s
+PASS latency.concurrent_reads_200
+PASS latency.plan_under_1s
+
+70/72 checks passed; 2 failed
+
+FAILURES:
+- requires.bad.eleven_422: expected 422 validation_failed with error envelope, got 201 '{"release":{"ecosystem":"plain","package":"app","version":"1.0.0","day":0,"requires":[{"package":"p0","range":{"introduced":null,"fixed":null}},{"package":"p1","range":{"introduced":null,"fixed":null}},{"package":"p2","range":{"introduced":null,"fixed":null}},{"package":"p3","range":{"introduced":nu'
+- requires.ten_accepted_201: expected 201, got 409 {"error":{"code":"already_released","message":"already_released"}}
