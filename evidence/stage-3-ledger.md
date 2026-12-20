@@ -20,3 +20,11 @@ Cmd: `measure3.py --largest --profile P --base-url URL SEED` against `PORT=.. py
 
 ### Provenance of the 58496c9 rows
 Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) against its own fresh server (`/tmp/r1..r6/out`, ports 18101-18106, order standard 31/32, shared 31/32, staggered 31/32), all six in parallel on 8 cores, finished 2026-12-20 06:06-06:09 -0400. Builder's `/tmp/opencode/l-*.log` rows are different runs; loss matches (deterministic seeds), wall-clock slowest differs by run (shared 31: 0.88 vs 0.915). Both under 1 s; solo run by Auditor pending.
+
+## Revision a3bd9ef, shared seed 31, largest, Docker (Loss-Optimizer)
+- Image: `exposure-s3-a3bd9ef`, built from `git archive a3bd9ef stage-3` (Dockerfile as shipped). Container `s3-a3bd9ef`, `-p 18311:8080`, no CPU or memory limits (`evidence/stage-3-a3bd9ef-shared31-docker-inspect.txt`), host nproc 8, run alone.
+- Command: `harness/.venv/bin/python evidence/measure3_slowlog.py --base-url http://127.0.0.1:18311 --profile shared 31`
+- Log: `evidence/stage-3-a3bd9ef-shared31-docker-slowlog.txt`; container log: `evidence/stage-3-a3bd9ef-shared31-docker-container.log`.
+- Result: BROKE at day 163 (`POST /plans: no response within 1 s`). Timer-logged slow request 1.001 s; client's own slowest 0.907 s. 50 requests over 0.4 s, all `POST /plans`. Wall 1230 s. No loss computed.
+- Container log: `plan search truncated on day 133` (1 occurrence).
+- Verdict: REJECT on latency (Docker). Rule broken: 1 s per-request limit. Bare solo run (Builder) passed at 0.781 s, so Docker is slower on this host.
