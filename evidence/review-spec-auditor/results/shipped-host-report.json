@@ -1,0 +1,72 @@
+{
+  "revision": "ef8f76ecb986d4e7181a7f2472c9bc2db168afca",
+  "track": "exposure",
+  "stages": {
+    "1": "pass"
+  },
+  "highest_contiguous": 1,
+  "started_at": "2026-12-20T05:58:40.282578+00:00",
+  "finished_at": "2026-12-20T05:58:42.220064+00:00",
+  "schema_version": 2,
+  "run_id": "1db050ecd88e471086009e2bac0956d5",
+  "mode": "host",
+  "provenance": "working-tree",
+  "state": "completed",
+  "pytest_args": [],
+  "suite_digest": "38b26d267706c7b1889f172aadc38a05bb38e07c8000fff6078d7f89a516b97d",
+  "suite_digests": {
+    "1": "38b26d267706c7b1889f172aadc38a05bb38e07c8000fff6078d7f89a516b97d"
+  },
+  "checks": {
+    "1": {
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0,
+      "economy": null,
+      "files": {
+        "stage_1/test_sample.py": {
+          "passed": 8,
+          "total": 8
+        }
+      }
+    }
+  },
+  "implementation_stage": "1",
+  "overshoot": null,
+  "claimed_stage": "1",
+  "share": 1.0,
+  "upgrade_sources": {
+    "2": {
+      "folder": "/workspace/dark-factory-work/exposure-submission/stage-1",
+      "revision": "ef8f76ecb986d4e7181a7f2472c9bc2db168afca"
+    }
+  },
+  "probe": {
+    "suite": "2",
+    "status": "fail",
+    "checks": {
+      "collected": 12,
+      "passed": 0,
+      "failed": 1,
+      "errors": 0,
+      "skipped": 0,
+      "deselected": 0,
+      "xfailed": 0,
+      "leaks": 0,
+      "fabrications": 0,
+      "economy": null,
+      "files": {
+        "stage_2/test_sample.py": {
+          "passed": 0,
+          "total": 12
+        }
+      }
+    }
+  }
+}

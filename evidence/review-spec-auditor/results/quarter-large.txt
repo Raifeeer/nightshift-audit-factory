@@ -1,0 +1,4 @@
+seed=20261220 size={'deployments': 300, 'teams': 20, 'packages': 100, 'advisories': 600, 'days': 180}
+boot_healthy=0.592s play=250.995s calls=11190 slowest=0.253s days=180 loss=286269893
+audit=pass
+within_request_limit=True

@@ -454,17 +454,17 @@ def section_order(S, c):
     r, el, err = scan(c, "d1", bad_scan["packages"], day=0, k=k)
     S.err("order.body_before_repeated_key", r, el, err, 422, "validation_failed")
 
-    # stale_time before state: release same version at lower day -> stale_time not already_released
+    # stale_time before state: release a fresh package at day 5, then same at day 4
     k = key()
-    r, el, err = release(c, "libz", "1.0.0", day=5, k=k)
+    r, el, err = release(c, "orderpkg", "1.0.0", day=5, k=k)
     S.req("order.setup_release_day5", r, el, err, 201)
-    r, el, err = release(c, "libz", "1.0.0", day=4)
+    r, el, err = release(c, "orderpkg", "1.0.0", day=4)
     S.err("order.stale_before_already_released", r, el, err, 409, "stale_time")
 
     # repeated key before stale_time: replay old body after highest day has advanced
     r, el, err = scan(c, "d1", [{"package": "libz", "version": "1.0.0"}], day=20)
     S.req("order.advance_day", r, el, err, 200)
-    r, el, err = release(c, "libz", "1.0.0", day=5, k=k)
+    r, el, err = release(c, "orderpkg", "1.0.0", day=5, k=k)
     S.req("order.replay_before_stale", r, el, err, 201)
     S.check("order.replay_before_stale.body",
             r is not None and r.text and r.json().get("release", {}).get("day") == 5,
@@ -531,6 +531,13 @@ def section_names_versions_days(S, c):
     for i, ranges in enumerate(bad_ranges):
         r, el, err = advise(c, aid=f"BR{i}", package="rng", ranges=ranges, day=0)
         S.err(f"range.invalid.{i}", r, el, err, 422, "validation_failed")
+    for name, ranges in [
+        ("missing_introduced", [{"fixed": "1.2.0"}]),
+        ("missing_fixed", [{"introduced": "1.0.0"}]),
+        ("missing_both", [{}]),
+    ]:
+        r, el, err = advise(c, aid="BM-" + name, package="rng", ranges=ranges, day=0)
+        S.err("range." + name, r, el, err, 422, "validation_failed")
 
     # severity / likelihood boundaries
     for sev in (0, 100):
@@ -781,13 +788,13 @@ def section_deployments(S, c):
     ]:
         r, el, err = scan(c, "d1", pkgs, day=0)
         S.err("scan." + name, r, el, err, 422, "validation_failed")
-    r, el, err = scan(c, "d1", [{"package": "unknown", "version": "1.0.0"}], day=0)
+    r, el, err = scan(c, "d1", [{"package": "unknown", "version": "1.0.0"}], day=6)
     S.err("scan.unknown_package_409", r, el, err, 409, "unknown_release")
-    r, el, err = scan(c, "d1", [{"package": "libz", "version": "9.9.9"}], day=0)
+    r, el, err = scan(c, "d1", [{"package": "libz", "version": "9.9.9"}], day=6)
     S.err("scan.unknown_version_409", r, el, err, 409, "unknown_release")
-    r, el, err = scan(c, "d1", [{"package": "unknown", "version": "bad"}], day=0)
+    r, el, err = scan(c, "d1", [{"package": "unknown", "version": "bad"}], day=6)
     S.err("scan.validation_before_unknown_release", r, el, err, 422, "validation_failed")
-    r, el, err = scan(c, "d999", day=0)
+    r, el, err = scan(c, "d999", day=6)
     S.err("scan.unknown_deployment_404", r, el, err, 404, "not_found")
 
     # changes
@@ -932,6 +939,7 @@ def section_exposures(S, c):
     exps2 = (body or {}).get("exposures", [])
     S.check("exp.after_page.continues",
             len(exps2) == 2 and (exps2[0]["deployment_id"], exps2[0]["advisory_id"])
+            == ("d10", "A10") and (exps2[1]["deployment_id"], exps2[1]["advisory_id"])
             == ("d10", "A2"), f"got {body}")
     r, el, err = c.get("/exposures", token=OPS, params={"after": "d2/A2"})
     body = S.ok_json("exp.after_last", r, el, err, 200)
@@ -1471,7 +1479,7 @@ def section_state_transfer(S, c):
     exps = (body or {}).get("exposures", [])
     S.check("xfer.exposures_restored.shape",
             len(exps) == 1 and exps[0].get("advisory_id") == "A1"
-            and exps[0].get("exploited") is True and exps[0].get("fix_by") == 31,
+            and exps[0].get("exploited") is True and exps[0].get("fix_by") == 32,
             f"got {body}")
     r, el, err = c.get("/advisories/A-RESP", token=OPS)
     S.req("xfer.advisory_restored", r, el, err, 200)
@@ -1573,9 +1581,15 @@ def section_concurrency(S, c):
     S.check("conc.50_releases_latency",
             all(x[1] <= 1.0 for x in results),
             f"max={max(x[1] for x in results):.3f}s")
-    r, el, err = scan(c, "d1", [{"package": "libz", "version": v} for v in sorted(versions)],
-                      day=0)
-    S.req("conc.50_releases_persisted", r, el, err, 200)
+    persisted = True
+    persist_detail = ""
+    for v in sorted(versions):
+        r, el, err = scan(c, "d1", [{"package": "libz", "version": v}], day=0)
+        if r is None or r.status_code != 200:
+            persisted = False
+            persist_detail = f"{v}: {r.status_code if r is not None else err}"
+            break
+    S.check("conc.50_releases_persisted", persisted, persist_detail)
 
     # 50 concurrent scans on 50 deployments -> accurate summary
     b = {
