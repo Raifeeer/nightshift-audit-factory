@@ -1,4 +1,4 @@
-# Exposure — stage 3
+# Exposure — stage 4
 
 A self-contained HTTP service (Python standard library only, no third-party
 packages). It tracks deployments, releases, advisories, exposures and patch plans.
@@ -6,13 +6,13 @@ packages). It tracks deployments, releases, advisories, exposures and patch plan
 ## Build
 
 ```
-docker build -t exposure-stage-3 .
+docker build -t exposure-stage-4 .
 ```
 
 ## Run
 
 ```
-docker run -p 8080:8080 -e PORT=8080 exposure-stage-3
+docker run -p 8080:8080 -e PORT=8080 exposure-stage-4
 ```
 
 The harness starts it as `docker run ... -e PORT=<port> -p <port>:8080`, so the

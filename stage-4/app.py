@@ -1,4 +1,4 @@
-"""Exposure — stage 3 service (requirements, via, reading the past).
+"""Exposure — stage 4 service (amendments, late scans, known-at, accepted risk).
 
 Tracks which software each deployment runs, which published advisories it is
 exposed to, and which upgrades to make each day. Only the HTTP API is required.
@@ -129,8 +129,12 @@ def fresh_state() -> dict:
         "exposures": {},
         "plans": {},
         "requires": {},
-        "closed": [],
+        "closed": {},
         "floor": 0,
+        "known_floor": 0,
+        "seq": 0,
+        "first": {},
+        "acceptances": {},
     }
 
 
@@ -208,6 +212,30 @@ def is_frozen(d_id, day) -> bool:
     return any(a <= day <= b for a, b in STATE["freezes"].get(d_id, ()))
 
 
+def accept(day) -> int:
+    """Record an accepted request dated `day`; its acceptance number."""
+    STATE["seq"] += 1
+    seq = STATE["seq"]
+    STATE["first"].setdefault(str(day), seq)
+    if day > STATE["accepted_day"]:
+        STATE["accepted_day"] = day
+    return seq
+
+
+def cut_for(known):
+    """The acceptance number of the first request dated after `known`, or None."""
+    later = [seq for d, seq in STATE["first"].items() if int(d) > known]
+    return min(later) if later else None
+
+
+def adv_json(adv):
+    return {"advisory_id": adv["advisory_id"], "ecosystem": adv["ecosystem"],
+            "package": adv["package"], "ranges": adv["ranges"],
+            "severity": adv["severity"], "likelihood": adv["likelihood"],
+            "published_day": adv["published_day"], "exploited_day": adv["exploited_day"],
+            "amended_day": adv["amended_day"], "withdrawn_day": adv["withdrawn_day"]}
+
+
 def hash_body(body) -> str:
     return hashlib.sha256(
         json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -275,20 +303,164 @@ def load_idem() -> None:
 
 # --- state-derived helpers ----------------------------------------------------------
 
-def settings_at(dep, day):
+def settings_at(dep, day, cut=None):
     c = w = None
-    for d0, cc, ww in dep["history"]:
-        if d0 <= day:
+    for d0, cc, ww, seq in dep["history"]:
+        if d0 <= day and (cut is None or seq < cut):
             c, w = cc, ww
     return c, w
 
 
-def packages_at(dep, as_of=None):
+def kept_scans(dep, cut=None):
+    """[(day, seq, packages)] of the scans of `dep` accepted before `cut`, in moment order."""
+    full, out = {}, []
+    for day, seq, diff in dep["scans"]:
+        for key, v in diff.items():
+            if v is None:
+                full.pop(key, None)
+            else:
+                full[key] = v
+        if cut is None or seq < cut:
+            out.append((day, seq, dict(full)))
+    return out
+
+
+def key_timelines(snaps):
+    """{package key: [(day, seq, version or None)]} of the changes between scans."""
+    prev, tl = {}, {}
+    for day, seq, snap in snaps:
+        for key, v in snap.items():
+            if prev.get(key) != v:
+                tl.setdefault(key, []).append((day, seq, v))
+        for key in prev:
+            if key not in snap:
+                tl[key].append((day, seq, None))
+        prev = snap
+    return tl
+
+
+@functools.lru_cache(maxsize=None)
+def bounds_of(eco, ranges):
+    return [(None if i is None else order(eco, i), None if f is None else order(eco, f))
+            for i, f in ranges]
+
+
+def range_tuple(ranges):
+    return tuple((r["introduced"], r["fixed"]) for r in ranges)
+
+
+def adv_timeline(adv, cut=None):
+    """[(day, seq, bounds or None)]: what the advisory covered over time."""
+    eco = adv["ecosystem"]
+    out = [(d, seq, bounds_of(eco, range_tuple(r)))
+           for d, seq, r, _s in adv["versions"] if cut is None or seq < cut]
+    if adv["withdrawn_day"] is not None and (cut is None or adv["withdrawn_seq"] < cut):
+        out.append((adv["withdrawn_day"], adv["withdrawn_seq"], None))
+    return out
+
+
+def pair_intervals(eco, vt, at):
+    """[(start day, end day or None)] while a package timeline `vt` is inside an advisory
+    timeline `at`."""
+    out, i, j = [], 0, 0
+    ver, bounds, since = None, None, None
+    while i < len(vt) or j < len(at):
+        if j >= len(at) or (i < len(vt) and vt[i][:2] < at[j][:2]):
+            day, _, ver = vt[i]
+            i += 1
+        else:
+            day, _, bounds = at[j]
+            j += 1
+        holds = bounds is not None and ver is not None \
+            and inside_keys(order(eco, ver), bounds)
+        if holds and since is None:
+            since = day
+        elif not holds and since is not None:
+            out.append((since, day))
+            since = None
+    if since is not None:
+        out.append((since, None))
+    return out
+
+
+def advisories_by_key():
+    index = {}
+    for a_id, adv in STATE["advisories"].items():
+        index.setdefault(pkey(adv["ecosystem"], adv["package"]), []).append(a_id)
+    return index
+
+
+def deployment_intervals(dep, index, timelines, cut=None):
+    """{advisory_id: [(start, end)]} of one deployment's exposures."""
+    tl = key_timelines(kept_scans(dep, cut))
+    found = {}
+    for key, vt in tl.items():
+        for a_id in index.get(key, ()):
+            adv = STATE["advisories"][a_id]
+            at = timelines.get(a_id)
+            if at is None:
+                at = timelines[a_id] = adv_timeline(adv, cut)
+            ivs = pair_intervals(adv["ecosystem"], vt, at) if at else []
+            if ivs:
+                found[a_id] = ivs
+    return found
+
+
+def rebuild_deployment(d_id) -> None:
+    """Work the open and closed exposures of a deployment out again from its scans."""
+    dep = STATE["deployments"][d_id]
+    found = deployment_intervals(dep, advisories_by_key(), {})
+    STATE["exposures"][d_id] = {a: ivs[-1][0] for a, ivs in found.items()
+                                if ivs[-1][1] is None}
+    STATE["closed"][d_id] = [[a, s, e] for a, ivs in found.items() for s, e in ivs
+                             if e is not None and s < e]
+
+
+WORLDS = {"seq": None, "items": {}}
+
+
+def world(cut):
+    """{deployment_id: {advisory_id: [(start, end)]}} as of the requests before `cut`."""
+    if WORLDS["seq"] != STATE["seq"]:
+        WORLDS["seq"], WORLDS["items"] = STATE["seq"], {}
+    got = WORLDS["items"].get(cut)
+    if got is None:
+        index, timelines = advisories_by_key(), {}
+        got = {d_id: deployment_intervals(dep, index, timelines, cut)
+               for d_id, dep in STATE["deployments"].items()}
+        WORLDS["items"][cut] = got
+    return got
+
+
+def severity_at(adv, day, cut):
+    found = None
+    for d0, seq, _r, sev in adv["versions"]:
+        if d0 <= day and (cut is None or seq < cut):
+            found = sev
+    return found
+
+
+def accepted_until(d_id, a_id, day, cut=None):
+    best = None
+    for start, until, seq in STATE["acceptances"].get(d_id + "/" + a_id, ()):
+        if start <= day <= until and (cut is None or seq < cut):
+            best = until if best is None else max(best, until)
+    return best
+
+
+def packages_at(dep, as_of=None, cut=None):
     """(packages {key: version}, last scan day) of a deployment at the end of `as_of`."""
     if as_of is None:
         return dep["packages"], dep["last_scan_day"]
+    if cut is not None:
+        found, last = {}, None
+        for day, _seq, snap in kept_scans(dep, cut):
+            if day > as_of:
+                break
+            found, last = snap, day
+        return found, last
     found, last = {}, -1
-    for day, diff in dep["scans"]:
+    for day, _seq, diff in dep["scans"]:
         if day > as_of:
             break
         for key, v in diff.items():
@@ -394,10 +566,12 @@ def recompute_deployment_exposures(d_id, day) -> None:
     for a_id in list(advs.keys()):
         adv = STATE["advisories"][a_id]
         v = running.get(pkey(adv["ecosystem"], adv["package"]))
-        if v is None or not inside(v, adv):
-            STATE["closed"].append([d_id, a_id, advs[a_id], day])
+        if v is None or adv["withdrawn_day"] is not None or not inside(v, adv):
+            STATE["closed"].setdefault(d_id, []).append([a_id, advs[a_id], day])
             del advs[a_id]
     for a_id, adv in STATE["advisories"].items():
+        if adv["withdrawn_day"] is not None:
+            continue
         v = running.get(pkey(adv["ecosystem"], adv["package"]))
         if v is not None and a_id not in advs and inside(v, adv):
             advs[a_id] = day
@@ -406,10 +580,16 @@ def recompute_deployment_exposures(d_id, day) -> None:
 def recompute_advisory_exposures(a_id, day) -> None:
     adv = STATE["advisories"][a_id]
     key = pkey(adv["ecosystem"], adv["package"])
+    live = adv["withdrawn_day"] is None
     for d_id, dep in STATE["deployments"].items():
         v = dep["packages"].get(key)
-        if v is not None and inside(v, adv):
-            STATE["exposures"].setdefault(d_id, {})[a_id] = day
+        holds = live and v is not None and inside(v, adv)
+        advs = STATE["exposures"].setdefault(d_id, {})
+        if holds and a_id not in advs:
+            advs[a_id] = day
+        elif not holds and a_id in advs:
+            STATE["closed"].setdefault(d_id, []).append([a_id, advs[a_id], day])
+            del advs[a_id]
 
 
 PLAN_WORK = 60000           # most work units (release checks and search states) one plan may spend; no clock, so a plan never depends on host speed
@@ -473,6 +653,8 @@ def make_plan(day, slots):
         if day % 7 not in win or is_frozen(d_id, day):
             continue
         for a_id, opened in STATE["exposures"].get(d_id, {}).items():
+            if accepted_until(d_id, a_id, day) is not None:
+                continue
             adv = STATE["advisories"][a_id]
             key = pkey(adv["ecosystem"], adv["package"])
             if key not in dep["packages"]:
@@ -666,15 +848,24 @@ def make_plan(day, slots):
     return {"day": day, "slots": slots, "upgrades": upgrades}
 
 
-def open_exposures(as_of=None):
+def open_exposures(as_of=None, cut=None):
     """{deployment_id: [(advisory_id, opened_day)]} of the exposures open at the end of
-    `as_of`, or open now."""
+    `as_of`, or open now. With `cut`, as the requests before it showed."""
+    if cut is not None:
+        found = {}
+        for d_id, rec in world(cut).items():
+            for a_id, ivs in rec.items():
+                for start, end in ivs:
+                    if start <= as_of and (end is None or as_of < end):
+                        found.setdefault(d_id, []).append((a_id, start))
+        return found
     if as_of is None:
         return {d: list(advs.items()) for d, advs in STATE["exposures"].items()}
     found = {}
-    for d_id, a_id, opened, closed in STATE["closed"]:
-        if opened <= as_of < closed:
-            found.setdefault(d_id, []).append((a_id, opened))
+    for d_id, rows in STATE["closed"].items():
+        for a_id, opened, closed in rows:
+            if opened <= as_of < closed:
+                found.setdefault(d_id, []).append((a_id, opened))
     for d_id, advs in STATE["exposures"].items():
         for a_id, opened in advs.items():
             if opened <= as_of:
@@ -682,18 +873,21 @@ def open_exposures(as_of=None):
     return found
 
 
-def exposure_rows(caller, ecosystem=None, as_of=None):
+def exposure_rows(caller, ecosystem=None, as_of=None, known=None):
     """The open exposures, as the API shows them, with the weight of each on the day."""
     day = STATE["accepted_day"] if as_of is None else as_of
-    open_now = open_exposures(as_of)
+    cut = None
+    if known is not None and known < STATE["accepted_day"]:
+        cut = cut_for(known)
+    open_now = open_exposures(as_of, cut)
     rows = []
     for d_id in sorted(open_now):
         dep = STATE["deployments"][d_id]
         if caller.startswith("team:") and caller != "team:" + dep["team_id"]:
             continue
-        packages, _ = packages_at(dep, as_of)
+        packages, _ = packages_at(dep, as_of, cut)
         via = None
-        crit, _w = settings_at(dep, day)
+        crit, _w = settings_at(dep, day, cut)
         for a_id, opened in sorted(open_now[d_id]):
             adv = STATE["advisories"][a_id]
             if ecosystem is not None and adv["ecosystem"] != ecosystem:
@@ -704,8 +898,15 @@ def exposure_rows(caller, ecosystem=None, as_of=None):
                 continue
             if via is None:
                 via = via_of(packages)
-            due = opened + band(adv["severity"])
-            exploited = adv["exploited_day"] is not None and adv["exploited_day"] <= day
+            severity = severity_at(adv, day, cut)
+            due = opened + band(severity)
+            exploited_day = adv["exploited_day"]
+            if exploited_day is not None and cut is not None \
+                    and adv["exploited_seq"] >= cut:
+                exploited_day = None
+            exploited = exploited_day is not None and exploited_day <= day
+            until = accepted_until(d_id, a_id, day, cut)
+            overdue = day > due and until is None
             row = {
                 "deployment_id": d_id,
                 "advisory_id": a_id,
@@ -716,10 +917,11 @@ def exposure_rows(caller, ecosystem=None, as_of=None):
                 "opened_day": opened,
                 "fix_by": due,
                 "exploited": exploited,
-                "overdue": day > due,
+                "overdue": overdue,
+                "accepted_until": until,
             }
-            weight = crit * adv["severity"] * (10 if exploited else 1) \
-                * (5 if day > due else 1)
+            weight = 0 if until is not None else crit * severity \
+                * (10 if exploited else 1) * (5 if day > due else 1)
             rows.append((row, weight))
     return rows
 
@@ -747,6 +949,30 @@ def migrate_stage_2(st):
     for dep in st["deployments"].values():
         last = dep.get("last_scan_day")
         dep["scans"] = [[-1 if last is None else last, dict(dep["packages"])]]
+    return st
+
+
+def migrate_stage_3(st):
+    """A stage-3 state document: scans, changes and advisories gain acceptance numbers
+    (all 0, before everything accepted since), and closed exposures are kept by deployment."""
+    st = json.loads(json.dumps(st))
+    st["seq"] = 0
+    st["known_floor"] = st["accepted_day"]
+    st["first"] = {}
+    st["acceptances"] = {}
+    closed = {}
+    for d_id, a_id, opened, end in st["closed"]:
+        closed.setdefault(d_id, []).append([a_id, opened, end])
+    st["closed"] = closed
+    for dep in st["deployments"].values():
+        dep["scans"] = [[day, 0, diff] for day, diff in dep["scans"]]
+        dep["history"] = [[*h, 0] for h in dep["history"]]
+    for adv in st["advisories"].values():
+        adv["versions"] = [[adv["published_day"], 0, adv["ranges"], adv["severity"]]]
+        adv["amended_day"] = None
+        adv["withdrawn_day"] = None
+        adv["withdrawn_seq"] = None
+        adv["exploited_seq"] = 0
     return st
 
 
@@ -891,6 +1117,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.do_advisory()
         if head == "advisories" and len(segs) == 3 and segs[2] == "exploited":
             return self.do_exploited(segs[1])
+        if head == "advisories" and len(segs) == 3 and segs[2] == "amendments":
+            return self.do_amendment(segs[1])
+        if head == "advisories" and len(segs) == 3 and segs[2] == "withdrawal":
+            return self.do_withdrawal(segs[1])
+        if head == "acceptances" and len(segs) == 1:
+            return self.do_acceptance()
         if head == "deployments" and len(segs) == 3 and segs[2] == "scans":
             return self.do_scan(segs[1])
         if head == "deployments" and len(segs) == 3 and segs[2] == "changes":
@@ -920,6 +1152,20 @@ class Handler(BaseHTTPRequestHandler):
             return False, None
         return True, value
 
+    def read_known(self, as_of):
+        """(ok, known): the `known` query parameter, None when absent."""
+        raw = self.qparam("known")
+        if raw is None:
+            return True, None
+        if as_of is None or not re.fullmatch(r"[0-9]{1,9}", raw):
+            self.fail(422, "validation_failed")
+            return False, None
+        value = int(raw)
+        if value > STATE["accepted_day"] or value < max(as_of, STATE["known_floor"]):
+            self.fail(422, "validation_failed")
+            return False, None
+        return True, value
+
     def do_summary(self):
         caller = self.get_caller()
         if caller is None:
@@ -929,8 +1175,11 @@ class Handler(BaseHTTPRequestHandler):
         ok, as_of = self.read_as_of()
         if not ok:
             return
+        ok, known = self.read_known(as_of)
+        if not ok:
+            return
         day = STATE["accepted_day"] if as_of is None else as_of
-        rows = exposure_rows(caller, None, as_of)
+        rows = exposure_rows(caller, None, as_of, known)
         self.send_json(200, {
             "day": day, "open_exposures": len(rows),
             "overdue": sum(1 for r, _ in rows if r["overdue"]),
@@ -973,7 +1222,10 @@ class Handler(BaseHTTPRequestHandler):
         ok, as_of = self.read_as_of()
         if not ok:
             return
-        rows = [r for r, _ in exposure_rows(caller, eco_filter, as_of)]
+        ok, known = self.read_known(as_of)
+        if not ok:
+            return
+        rows = [r for r, _ in exposure_rows(caller, eco_filter, as_of, known)]
         if dep_filter is not None:
             rows = [r for r in rows if r["deployment_id"] == dep_filter]
         if after_key is not None:
@@ -1007,10 +1259,10 @@ class Handler(BaseHTTPRequestHandler):
         adv = STATE["advisories"].get(aid)
         if adv is None:
             return self.fail(404, "not_found")
-        self.send_json(200, {"advisory": adv})
+        self.send_json(200, {"advisory": adv_json(adv)})
 
     def do_export(self):
-        self.send_json(200, {"format": "exposure-stage-3", "version": 1,
+        self.send_json(200, {"format": "exposure-stage-4", "version": 1,
                              "state": STATE, "idempotency": IDEM})
 
     # -- POST endpoints --
@@ -1026,7 +1278,8 @@ class Handler(BaseHTTPRequestHandler):
         if body is None or not isinstance(body, dict):
             return self.fail(422, "validation_failed")
         fmt = body.get("format")
-        if fmt not in ("exposure-stage-1", "exposure-stage-2", "exposure-stage-3") \
+        if fmt not in ("exposure-stage-1", "exposure-stage-2", "exposure-stage-3",
+                       "exposure-stage-4") \
                 or body.get("version") != 1:
             return self.fail(422, "validation_failed")
         st = body.get("state")
@@ -1036,14 +1289,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if fmt == "exposure-stage-1":
                 st = migrate_stage_1(st)
-            if fmt != "exposure-stage-3":
+            if fmt in ("exposure-stage-1", "exposure-stage-2"):
                 st = migrate_stage_2(st)
+            if fmt != "exposure-stage-4":
+                st = migrate_stage_3(st)
             if not self.valid_state_shape(st) or not self.valid_idem_shape(idem):
                 return self.fail(422, "validation_failed")
         except (ValueError, KeyError, TypeError, AttributeError):
             return self.fail(422, "validation_failed")
         PARSED.clear()
         REQ_CACHE.clear()
+        WORLDS["seq"] = None
         STATE.clear()
         STATE.update(st)
         IDEM.clear()
@@ -1083,10 +1339,51 @@ class Handler(BaseHTTPRequestHandler):
         if aid not in STATE["advisories"]:
             return self.fail(404, "not_found")
         body = self._body
-        if body is None or not self.valid_day_body(body):
+        if body is None or not self.valid_exploited_body(body):
             return self.fail(422, "validation_failed")
         path = "/advisories/%s/exploited" % aid
         self.idempotent(caller, path, body, lambda: self.apply_exploited(aid, body))
+
+    def do_amendment(self, aid):
+        caller = self.get_caller()
+        if caller is None:
+            return
+        if caller != "feed":
+            return self.fail(403, "forbidden")
+        adv = STATE["advisories"].get(aid)
+        if adv is None:
+            return self.fail(404, "not_found")
+        body = self._body
+        if body is None or not self.valid_amendment_body(adv["ecosystem"], body):
+            return self.fail(422, "validation_failed")
+        path = "/advisories/%s/amendments" % aid
+        self.idempotent(caller, path, body, lambda: self.apply_amendment(aid, body))
+
+    def do_withdrawal(self, aid):
+        caller = self.get_caller()
+        if caller is None:
+            return
+        if caller != "feed":
+            return self.fail(403, "forbidden")
+        if aid not in STATE["advisories"]:
+            return self.fail(404, "not_found")
+        body = self._body
+        if body is None or not self.valid_day_body(body):
+            return self.fail(422, "validation_failed")
+        path = "/advisories/%s/withdrawal" % aid
+        self.idempotent(caller, path, body, lambda: self.apply_withdrawal(aid, body))
+
+    def do_acceptance(self):
+        caller = self.get_caller()
+        if caller is None:
+            return
+        if caller in ("feed", "scanner"):
+            return self.fail(403, "forbidden")
+        body = self._body
+        if body is None or not self.valid_acceptance_body(body):
+            return self.fail(422, "validation_failed")
+        self.idempotent(caller, "/acceptances", body,
+                        lambda: self.apply_acceptance(caller, body))
 
     def do_scan(self, did):
         caller = self.get_caller()
@@ -1220,17 +1517,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return start >= day and until >= start
 
-    def valid_advisory_body(self, body):
-        for k in body:
-            if k not in ("advisory_id", "ecosystem", "package", "ranges", "severity",
-                         "likelihood", "day"):
-                return False
-        eco = body.get("ecosystem", "plain")
-        if eco not in ECOSYSTEMS:
-            return False
-        if not is_id(body.get("advisory_id")) or not is_package(body.get("package")):
-            return False
-        ranges = body.get("ranges")
+    def valid_ranges(self, eco, ranges):
         if not isinstance(ranges, list) or not (1 <= len(ranges) <= 10):
             return False
         for r in ranges:
@@ -1249,6 +1536,56 @@ class Handler(BaseHTTPRequestHandler):
             if intro is not None and fixed is not None and \
                     order(eco, intro) >= order(eco, fixed):
                 return False
+        return True
+
+    def valid_exploited_body(self, body):
+        for k in body:
+            if k not in ("day", "since"):
+                return False
+        day = body.get("day")
+        if not is_nonneg_int(day):
+            return False
+        if "since" in body:
+            since = body["since"]
+            return is_nonneg_int(since) and since <= day
+        return True
+
+    def valid_amendment_body(self, eco, body):
+        for k in body:
+            if k not in ("day", "ranges", "severity"):
+                return False
+        if not is_nonneg_int(body.get("day")):
+            return False
+        if "ranges" not in body and "severity" not in body:
+            return False
+        if "ranges" in body and not self.valid_ranges(eco, body["ranges"]):
+            return False
+        if "severity" in body:
+            sev = body["severity"]
+            if not (isinstance(sev, int) and not isinstance(sev, bool) and 0 <= sev <= 100):
+                return False
+        return True
+
+    def valid_acceptance_body(self, body):
+        for k in body:
+            if k not in ("deployment_id", "advisory_id", "until", "day"):
+                return False
+        day, until = body.get("day"), body.get("until")
+        return (is_id(body.get("deployment_id")) and is_id(body.get("advisory_id"))
+                and is_nonneg_int(day) and is_nonneg_int(until) and until >= day)
+
+    def valid_advisory_body(self, body):
+        for k in body:
+            if k not in ("advisory_id", "ecosystem", "package", "ranges", "severity",
+                         "likelihood", "day"):
+                return False
+        eco = body.get("ecosystem", "plain")
+        if eco not in ECOSYSTEMS:
+            return False
+        if not is_id(body.get("advisory_id")) or not is_package(body.get("package")):
+            return False
+        if not self.valid_ranges(eco, body.get("ranges")):
+            return False
         sev, lik = body.get("severity"), body.get("likelihood")
         if not (isinstance(sev, int) and not isinstance(sev, bool) and 0 <= sev <= 100):
             return False
@@ -1395,12 +1732,23 @@ class Handler(BaseHTTPRequestHandler):
     def valid_state_shape(self, st):
         for k in ("accepted_day", "teams", "tokens", "callers", "tokens_ever",
                   "deployments", "releases", "yanks", "freezes", "advisories",
-                  "exposures", "plans", "requires", "closed", "floor"):
+                  "exposures", "plans", "requires", "closed", "floor", "known_floor", "seq", "first",
+                  "acceptances"):
             if k not in st:
                 return False
-        if not is_nonneg_int(st["floor"]) or not isinstance(st["closed"], list) \
-                or not isinstance(st["requires"], dict):
+        if not is_nonneg_int(st["floor"]) or not is_nonneg_int(st["known_floor"]) or not isinstance(st["closed"], dict) \
+                or not isinstance(st["requires"], dict) or not is_nonneg_int(st["seq"]) \
+                or not isinstance(st["first"], dict) \
+                or not isinstance(st["acceptances"], dict):
             return False
+        for d, seq in st["first"].items():
+            if not (isinstance(d, str) and d.isdigit() and is_nonneg_int(seq)):
+                return False
+        for rows in st["acceptances"].values():
+            if not isinstance(rows, list) or not all(
+                    isinstance(x, list) and len(x) == 3 and all(is_nonneg_int(n) for n in x)
+                    for x in rows):
+                return False
         if not isinstance(st["accepted_day"], int) or isinstance(st["accepted_day"], bool):
             return False
         if not isinstance(st["teams"], list):
@@ -1417,18 +1765,19 @@ class Handler(BaseHTTPRequestHandler):
                     or not isinstance(dep.get("history"), list) or not dep["history"]:
                 return False
             for entry in dep["history"]:
-                if not isinstance(entry, list) or len(entry) != 3 \
+                if not isinstance(entry, list) or len(entry) != 4 \
                         or not isinstance(entry[0], int) \
                         or not isinstance(entry[1], int) \
-                        or not isinstance(entry[2], list):
+                        or not isinstance(entry[2], list) \
+                        or not is_nonneg_int(entry[3]):
                     return False
             if dep.get("last_scan_day") is not None and \
                     not isinstance(dep["last_scan_day"], int):
                 return False
             scans = dep.get("scans")
             if not isinstance(scans, list) or not all(
-                    isinstance(x, list) and len(x) == 2 and isinstance(x[0], int)
-                    and isinstance(x[1], dict) for x in scans):
+                    isinstance(x, list) and len(x) == 3 and isinstance(x[0], int)
+                    and is_nonneg_int(x[1]) and isinstance(x[2], dict) for x in scans):
                 return False
             if dep.get("deployment_id") != d_id:
                 return False
@@ -1461,7 +1810,13 @@ class Handler(BaseHTTPRequestHandler):
                     or not isinstance(adv.get("ranges"), list) \
                     or not isinstance(adv.get("severity"), int) \
                     or not isinstance(adv.get("likelihood"), int) \
-                    or not isinstance(adv.get("published_day"), int):
+                    or not isinstance(adv.get("published_day"), int) \
+                    or not isinstance(adv.get("versions"), list) or not adv["versions"] \
+                    or not all(isinstance(v, list) and len(v) == 4 and is_nonneg_int(v[0])
+                               and is_nonneg_int(v[1]) and isinstance(v[2], list)
+                               and isinstance(v[3], int) for v in adv["versions"]) \
+                    or not all(k in adv for k in ("amended_day", "withdrawn_day",
+                                                  "withdrawn_seq", "exploited_seq")):
                 return False
             for r in adv["ranges"]:
                 for bound in (r["introduced"], r["fixed"]):
@@ -1473,12 +1828,14 @@ class Handler(BaseHTTPRequestHandler):
             for a_id, opened in advs.items():
                 if not isinstance(opened, int) or a_id not in st["advisories"]:
                     return False
-        for row in st["closed"]:
-            if not (isinstance(row, list) and len(row) == 4
-                    and isinstance(row[0], str) and row[0] in st["deployments"]
-                    and isinstance(row[1], str) and row[1] in st["advisories"]
-                    and isinstance(row[2], int) and isinstance(row[3], int)):
+        for d_id, rows in st["closed"].items():
+            if d_id not in st["deployments"] or not isinstance(rows, list):
                 return False
+            for row in rows:
+                if not (isinstance(row, list) and len(row) == 3
+                        and isinstance(row[0], str) and row[0] in st["advisories"]
+                        and isinstance(row[1], int) and isinstance(row[2], int)):
+                    return False
         for key, table in st["requires"].items():
             eco = key_ok(key)
             if eco is None or not isinstance(table, dict):
@@ -1521,6 +1878,7 @@ class Handler(BaseHTTPRequestHandler):
         ops = body["ops_token"]
         PARSED.clear()
         REQ_CACHE.clear()
+        WORLDS["seq"] = None
         STATE = fresh_state()
         STATE["teams"] = [t["team_id"] for t in teams]
         for t in teams:
@@ -1537,7 +1895,7 @@ class Handler(BaseHTTPRequestHandler):
             STATE["deployments"][d["deployment_id"]] = {
                 "deployment_id": d["deployment_id"],
                 "team_id": d["team_id"],
-                "history": [[0, d["criticality"], d["windows"]]],
+                "history": [[0, d["criticality"], d["windows"], 0]],
                 "packages": {},
                 "scans": [],
                 "last_scan_day": None,
@@ -1557,7 +1915,7 @@ class Handler(BaseHTTPRequestHandler):
             return err(409, "already_released")
         requires = body.get("requires", [])
         add_release(key, ver, requires)
-        STATE["accepted_day"] = day
+        accept(day)
         return (201, {"release": {"ecosystem": eco, "package": pkg, "version": ver,
                                   "day": day, "requires": requires}})
 
@@ -1573,7 +1931,7 @@ class Handler(BaseHTTPRequestHandler):
         if is_yanked(key, released):
             return err(409, "already_yanked")
         STATE["yanks"].setdefault(key, []).append(released)
-        STATE["accepted_day"] = day
+        accept(day)
         return (200, {"yank": {"ecosystem": eco, "package": body["package"],
                                "version": released, "day": day}})
 
@@ -1586,7 +1944,7 @@ class Handler(BaseHTTPRequestHandler):
             return err(404, "not_found")
         STATE["freezes"].setdefault(dep["deployment_id"], []).append(
             [body["from"], body["until"]])
-        STATE["accepted_day"] = day
+        accept(day)
         return (201, {"freeze": {"deployment_id": dep["deployment_id"],
                                  "from": body["from"], "until": body["until"], "day": day}})
 
@@ -1597,30 +1955,83 @@ class Handler(BaseHTTPRequestHandler):
         aid = body["advisory_id"]
         if aid in STATE["advisories"]:
             return err(409, "already_exists")
+        seq = accept(day)
         adv = {"advisory_id": aid, "ecosystem": body.get("ecosystem", "plain"),
                "package": body["package"],
                "ranges": body["ranges"], "severity": body["severity"],
                "likelihood": body["likelihood"], "published_day": day,
-               "exploited_day": None}
+               "exploited_day": None, "exploited_seq": 0, "amended_day": None,
+               "withdrawn_day": None, "withdrawn_seq": None,
+               "versions": [[day, seq, body["ranges"], body["severity"]]]}
         STATE["advisories"][aid] = adv
-        STATE["accepted_day"] = day
         recompute_advisory_exposures(aid, day)
-        return (201, {"advisory": adv})
+        return (201, {"advisory": adv_json(adv)})
 
     def apply_exploited(self, aid, body):
         day = body["day"]
         if day < STATE["accepted_day"]:
             return err(409, "stale_time")
         adv = STATE["advisories"][aid]
+        if adv["withdrawn_day"] is not None:
+            return err(409, "withdrawn")
         if adv["exploited_day"] is not None:
             return err(409, "already_exploited")
-        adv["exploited_day"] = day
-        STATE["accepted_day"] = day
-        return (200, {"advisory": adv})
+        since = body.get("since", day)
+        if since < adv["published_day"]:
+            return err(409, "before_publication")
+        adv["exploited_day"] = since
+        adv["exploited_seq"] = accept(day)
+        return (200, {"advisory": adv_json(adv)})
+
+    def apply_amendment(self, aid, body):
+        day = body["day"]
+        if day < STATE["accepted_day"]:
+            return err(409, "stale_time")
+        adv = STATE["advisories"][aid]
+        if adv["withdrawn_day"] is not None:
+            return err(409, "withdrawn")
+        seq = accept(day)
+        if "ranges" in body:
+            adv["ranges"] = body["ranges"]
+        if "severity" in body:
+            adv["severity"] = body["severity"]
+        adv["amended_day"] = day
+        adv["versions"].append([day, seq, adv["ranges"], adv["severity"]])
+        PARSED.pop(aid, None)
+        recompute_advisory_exposures(aid, day)
+        return (200, {"advisory": adv_json(adv)})
+
+    def apply_withdrawal(self, aid, body):
+        day = body["day"]
+        if day < STATE["accepted_day"]:
+            return err(409, "stale_time")
+        adv = STATE["advisories"][aid]
+        if adv["withdrawn_day"] is not None:
+            return err(409, "withdrawn")
+        adv["withdrawn_seq"] = accept(day)
+        adv["withdrawn_day"] = day
+        recompute_advisory_exposures(aid, day)
+        return (200, {"advisory": adv_json(adv)})
+
+    def apply_acceptance(self, caller, body):
+        day = body["day"]
+        if day < STATE["accepted_day"]:
+            return err(409, "stale_time")
+        d_id, a_id = body["deployment_id"], body["advisory_id"]
+        dep = STATE["deployments"].get(d_id)
+        if dep is None or (caller.startswith("team:") and caller != "team:" + dep["team_id"]):
+            return err(404, "not_found")
+        if a_id not in STATE["exposures"].get(d_id, {}):
+            return err(409, "not_exposed")
+        seq = accept(day)
+        STATE["acceptances"].setdefault(d_id + "/" + a_id, []).append(
+            [day, body["until"], seq])
+        return (201, {"acceptance": {"deployment_id": d_id, "advisory_id": a_id,
+                                     "from": day, "until": body["until"]}})
 
     def apply_scan(self, did, body):
         day = body["day"]
-        if day < STATE["accepted_day"]:
+        if day < max(STATE["accepted_day"] - 14, STATE["known_floor"]):
             return err(409, "stale_time")
         packages = body["packages"]
         for p in packages:
@@ -1630,15 +2041,36 @@ class Handler(BaseHTTPRequestHandler):
         dep = STATE["deployments"][did]
         new = {pkey(p.get("ecosystem", "plain"), p["package"]): p["version"]
                for p in packages}
+        if day < STATE["accepted_day"]:
+            self.insert_late_scan(did, day, new)
+            return (200, {"deployment": deployment_json(dep)})
         old = dep["packages"]
         diff = {k: v for k, v in new.items() if old.get(k) != v}
         diff.update({k: None for k in old if k not in new})
-        dep["scans"].append([day, diff])
+        dep["scans"].append([day, accept(day), diff])
         dep["packages"] = new
         dep["last_scan_day"] = day
-        STATE["accepted_day"] = day
         recompute_deployment_exposures(did, day)
         return (200, {"deployment": deployment_json(dep)})
+
+    def insert_late_scan(self, did, day, new):
+        """A scan dated before the highest accepted day: it sits among the deployment's
+        scans by day, and what the deployment was exposed to is worked out again."""
+        dep = STATE["deployments"][did]
+        seq = accept(day)
+        snaps = kept_scans(dep)
+        at = sum(1 for d, _s, _p in snaps if d <= day)
+        snaps.insert(at, (day, seq, new))
+        scans, prev = [], {}
+        for d, s, snap in snaps:
+            diff = {k: v for k, v in snap.items() if prev.get(k) != v}
+            diff.update({k: None for k in prev if k not in snap})
+            scans.append([d, s, diff])
+            prev = snap
+        dep["scans"] = scans
+        dep["packages"] = snaps[-1][2]
+        dep["last_scan_day"] = snaps[-1][0]
+        rebuild_deployment(did)
 
     def apply_change(self, did, body):
         day = body["day"]
@@ -1648,8 +2080,7 @@ class Handler(BaseHTTPRequestHandler):
         last_c, last_w = dep["history"][-1][1], dep["history"][-1][2]
         new_c = body["criticality"] if "criticality" in body else last_c
         new_w = body["windows"] if "windows" in body else last_w
-        dep["history"].append([day, new_c, new_w])
-        STATE["accepted_day"] = day
+        dep["history"].append([day, new_c, new_w, accept(day)])
         return (200, {"deployment": deployment_json(dep)})
 
     def apply_token(self, body):
@@ -1672,7 +2103,7 @@ class Handler(BaseHTTPRequestHandler):
         STATE["tokens"][token] = target
         STATE["callers"][target] = token
         STATE["tokens_ever"][token] = True
-        STATE["accepted_day"] = day
+        accept(day)
         key = "role" if "role" in body else "team_id"
         return (200, {"token": {key: body[key], "day": day}})
 
@@ -1684,7 +2115,7 @@ class Handler(BaseHTTPRequestHandler):
             return err(409, "already_planned")
         plan = make_plan(day, slots)
         STATE["plans"][str(day)] = {"slots": slots, "upgrades": plan["upgrades"]}
-        STATE["accepted_day"] = day
+        accept(day)
         return (201, {"plan": plan})
 
 
@@ -1702,7 +2133,7 @@ def main() -> None:
     load_state()
     load_idem()
     port = int(os.environ.get("PORT", "8080"))
-    print(f"exposure stage-3 listening on 0.0.0.0:{port}", flush=True)
+    print(f"exposure stage-4 listening on 0.0.0.0:{port}", flush=True)
     Server(("0.0.0.0", port), Handler).serve_forever()
 
 
