@@ -108,6 +108,18 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   `stage-1/app.py:656-659`.
 - Routed to builder 2026-12-20 for round 2.
 
+### Round 2 (revision 3a7d91c)
+
+- Builder fixed the range defect (missing `introduced`/`fixed` now 422) and adopted the
+  CloseAll plan strategy (each (deployment, package) upgrade targets the oldest released
+  version outside every advisory open on that package, falling back to §14). Spec §14
+  states the starting policy is "a starting point, not a requirement", so a better plan is
+  allowed; CloseAll must still satisfy plan rules 3/4 (§1/§10).
+- Builder self-reported: shipped 8/8 host+isolated, independent 528/528, selfcheck 52/52,
+  SIGKILL restart, world_1.audit no rule breaks; largest seed 11 loss 199,469,800 →
+  113,962,328 (−42.87%), matching the CloseAll reference.
+- Routed to auditor and loss-optimizer 2026-12-20 for re-review. (pending both verdicts)
+
 ### Round 2 — builder fix + CloseAll (applied 2026-12-20)
 
 - Applied the range fix above (`valid_advisory_body` now rejects a range object
