@@ -412,6 +412,7 @@ def recompute_advisory_exposures(a_id, day) -> None:
             STATE["exposures"].setdefault(d_id, {})[a_id] = day
 
 
+PLAN_SECONDS = 0.3          # wall-clock budget of one plan search, keeps a slow host under the 1 s limit
 PLAN_STATES = 60000         # most search states one plan may look at (no clock involved)
 PLAN_STATS = {"truncated": 0}   # plans whose search hit that limit, for the logs
 
@@ -450,6 +451,7 @@ def make_plan(day, slots):
     that closes each and that rule 3 allows; when nothing more can be added that way, add
     the smallest set of upgrades of one deployment that closes the first exposure it can."""
     looked = [0]
+    started = time.monotonic()
     avail = {}
 
     def releases_of(key):
@@ -611,8 +613,10 @@ def make_plan(day, slots):
                 if ctx.dead.get(state, -1) >= remaining:
                     continue
                 looked[0] += 1
-                if looked[0] > PLAN_STATES:
-                    if looked[0] == PLAN_STATES + 1:
+                if looked[0] > PLAN_STATES or (looked[0] % 64 == 0
+                        and time.monotonic() - started > PLAN_SECONDS):
+                    if not plan.get("cut"):
+                        plan["cut"] = True
                         PLAN_STATS["truncated"] += 1
                         print("plan search truncated on day", day, flush=True)
                     return None
@@ -639,11 +643,13 @@ def make_plan(day, slots):
         return None
 
     while True:
-        if not walk():
+        if not walk() or time.monotonic() - started > PLAN_SECONDS:
             break
         found = None
         for i in range(count):
             if slots - plan["taken"] <= 0 and not slot_set:
+                break
+            if plan.get("cut") or time.monotonic() - started > PLAN_SECONDS:
                 break
             chosen = search(i)
             if chosen is not None:

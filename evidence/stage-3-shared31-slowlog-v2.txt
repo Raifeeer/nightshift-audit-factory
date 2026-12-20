@@ -1,0 +1,34 @@
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.prefix, expected /workspace/dark-factory-work/harness/.venv, got /workspace/dark-factory-work/exposure-submission/../harness/.venv
+<frozen site>:101: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /workspace/dark-factory-work/harness/.venv, got /workspace/dark-factory-work/exposure-submission/../harness/.venv
+SLOW 0.432 GET /exposures
+SLOW 0.401 POST /plans
+SLOW 0.405 POST /plans
+SLOW 0.434 POST /plans
+SLOW 0.412 POST /plans
+SLOW 0.535 POST /plans
+SLOW 0.436 POST /plans
+SLOW 0.441 POST /plans
+SLOW 0.478 POST /plans
+SLOW 0.44 POST /plans
+SLOW 0.435 POST /plans
+SLOW 0.423 POST /plans
+SLOW 0.544 POST /plans
+SLOW 0.431 POST /plans
+SLOW 0.46 POST /plans
+SLOW 0.452 POST /plans
+SLOW 0.418 POST /plans
+SLOW 0.727 POST /plans
+SLOW 0.781 POST /plans
+SLOW 0.437 POST /plans
+SLOW 0.442 POST /plans
+SLOW 0.437 POST /plans
+SLOW 0.425 POST /plans
+SLOW 0.622 POST /plans
+SLOW 0.5 POST /plans
+SLOW 0.438 POST /plans
+SLOW 0.607 POST /plans
+SLOW 0.516 POST /plans
+SLOW 0.43 POST /plans
+SLOW 0.561 POST /plans
+SLOW 0.558 POST /plans
+OK loss 1890271244 slowest 0.781
