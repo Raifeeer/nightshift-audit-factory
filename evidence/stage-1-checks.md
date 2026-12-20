@@ -52,3 +52,14 @@ summary risk) passed with no `WorldError`:
 - large  (deployments=300, packages=100, advisories=600, days=180): loss 278706089, slowest 0.148 s
 
 Slowest response across all profiles is well under the 1 s per-request limit.
+
+## Round 2 (auditor fix + CloseAll)
+
+- Fixed advisory-range validation to require both `introduced` and `fixed` keys.
+- Adopted the CloseAll plan strategy (proposed by the loss-optimizer): each
+  (deployment, package) upgrade moves to the oldest released version outside every
+  advisory currently open on that package, falling back to §14. Rules 3/4 preserved.
+- Re-verified: shipped checks 8/8 (host + isolated), independent audit 528/528,
+  builder selfcheck 52/52, SIGKILL restart, full-quarter `world_1.audit` (no breaks).
+- Loss on the largest profile, seed 11: §14 = 199,469,800 → CloseAll = 113,962,328
+  (−42.87%), matching the loss-optimizer's reference `CloseAll` exactly.

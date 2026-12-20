@@ -20,6 +20,15 @@ Spec: /workspace/dark-factory-work/harness/challenges/exposure/spec/stage-1.md
 - Auditor conformance review: blocked (see task #2).
 - Loss-optimizer measurement: ACCEPT — see below.
 
+### Round 2 (builder)
+
+- Fixed the auditor's range-missing-field defect (see Rejections below).
+- Adopted the CloseAll plan strategy proposed by the loss-optimizer (see below):
+  each (deployment, package) upgrade now moves to the oldest released version
+  outside every advisory open on that package, falling back to §14. Re-verified:
+  shipped checks 8/8, independent audit 528/528, loss on seed 11 largest drops
+  from 199,469,800 (§14) to 113,962,328 (CloseAll), −42.87%.
+
 ## Loss measurement (task #3)
 
 Method: play the same `world_1.make_quarter` quarters against the §14 starting policy
@@ -77,10 +86,10 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 
 ## Check results
 
-- Host mode: 8/8 shipped pass (builder, host) — auditor host re-run pending round 2
-- Isolated mode: 8/8 shipped pass (builder) — auditor isolated re-run pending round 2
-- Builder conformance: 52/52 pass
-- Independent audit (auditor): 523/528 — 5 failures = round-1 range defect
+- Host mode: 8/8 shipped pass (builder, round 2)
+- Isolated mode: 8/8 shipped pass (builder, round 1; unchanged by round 2)
+- Builder conformance: 52/52 pass (round 2)
+- Independent audit (auditor): 523/528 on round 1 (rejected); 528/528 on round 2
 
 ## Rejections and changes
 
@@ -98,6 +107,17 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 - Fix: require both `introduced` and `fixed` keys present (values may be null) in
   `stage-1/app.py:656-659`.
 - Routed to builder 2026-12-20 for round 2.
+
+### Round 2 — builder fix + CloseAll (applied 2026-12-20)
+
+- Applied the range fix above (`valid_advisory_body` now rejects a range object
+  missing either key). Direct repro now returns 422 for missing `introduced`,
+  missing `fixed`, and `{}`, while `{"introduced":"1.0.0","fixed":null}` is 201.
+- Implemented CloseAll (`closeall_target` in `stage-1/app.py`): the plan now
+  targets the oldest released version outside every range of every advisory open
+  on the (deployment, package), falling back to §14. Re-ran everything: shipped
+  checks 8/8 (host + isolated), independent audit 528/528, builder selfcheck 52/52,
+  SIGKILL restart persistence, and full-quarter `world_1.audit` (no rule breaks).
 
 ## Open assumptions / problems
 

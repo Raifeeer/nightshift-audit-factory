@@ -195,6 +195,28 @@ def oldest_closer(pkg, ver, ranges):
     return best
 
 
+def closeall_target(d_id, pkg, ver, a_id):
+    """The oldest released version newer than `ver` outside every range of every advisory
+    the deployment is currently open to on `pkg`; when none exists, fall back to the §14
+    target for the one advisory. Choosing the version this way still adds an upgrade for
+    every exposure that has a §14 closer, so rules 3 and 4 of §1 are preserved while more
+    exposures close per upgrade."""
+    ranges = [STATE["advisories"][aid]["ranges"] for aid in STATE["exposures"].get(d_id, {})
+              if STATE["advisories"][aid]["package"] == pkg]
+    vv = parse_version(ver)
+    best = None
+    for cand in STATE["releases"].get(pkg, []):
+        if parse_version(cand) <= vv:
+            continue
+        if any(inside(cand, r) for r in ranges):
+            continue
+        if best is None or parse_version(cand) < parse_version(best):
+            best = cand
+    if best is not None:
+        return best
+    return oldest_closer(pkg, ver, STATE["advisories"][a_id]["ranges"])
+
+
 def recompute_deployment_exposures(d_id, day) -> None:
     dep = STATE["deployments"][d_id]
     running = dep["packages"]
@@ -242,7 +264,7 @@ def make_plan(day, slots):
             ver = running.get(pkg)
             if ver is None:
                 continue
-            target = oldest_closer(pkg, ver, adv["ranges"])
+            target = closeall_target(d_id, pkg, ver, a_id)
             if target is None:
                 continue
             w = exposure_weight(d_id, a_id, STATE["exposures"][d_id][a_id], day)
@@ -656,7 +678,9 @@ class Handler(BaseHTTPRequestHandler):
             for k in r:
                 if k not in ("introduced", "fixed"):
                     return False
-            intro, fixed = r.get("introduced"), r.get("fixed")
+            if "introduced" not in r or "fixed" not in r:
+                return False
+            intro, fixed = r["introduced"], r["fixed"]
             if intro is not None and not is_version(intro):
                 return False
             if fixed is not None and not is_version(fixed):
