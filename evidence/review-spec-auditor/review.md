@@ -39,11 +39,10 @@ failure is unambiguous under §3 and §4.
 
 1. Shipped checks, clean build, host mode:
    `cd /workspace/dark-factory-work/harness && .venv/bin/python -m harness run --track exposure --repo /workspace/dark-factory-work/exposure-submission --stage 1 --out /workspace/dark-factory-work/band-work/checks/audit-r2-host`
-   — stage 1 pass, 8/8 (`results/shipped-host-report.json`, `results/shipped-host.log`).
+   — stage 1 pass, 8/8 (`results/shipped-host-report.json`).
 2. Shipped checks, clean build, isolated mode (`--mode isolated`):
-   stage 1 pass, 8/8 (`results/shipped-isolated-report.json`,
-   `results/shipped-isolated.log`). The stage-2 “fail” in the run is the harness
-   probing stage 2 against a stage-1 build, as expected.
+   stage 1 pass, 8/8 (`results/shipped-isolated-report.json`). The stage-2 “fail”
+   in the run is the harness probing stage 2 against a stage-1 build, as expected.
 3. Independent suite:
    `python evidence/review-spec-auditor/audit_checks.py --repo stage-1 --output ...`
    — 523/528 passed, 5 failed, all five being Failure 1 above
