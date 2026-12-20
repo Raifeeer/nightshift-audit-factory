@@ -216,6 +216,14 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   Plan semantics unchanged (seed 11 largest loss 113,962,328). Shipped 8/8 host,
   independent audit 528/528, selfcheck 52/52, quarter audit pass.
 
+## Round 4 routing (coordinator, applied 2026-12-20)
+
+- Routed `d1d2d51` to the spec-auditor (full independent suite + shipped
+  host/isolated + `plan_perf_probe` both `--fixed` values + max-volume quarter
+  audit) and to the loss-optimizer (confirm loss still equals the CloseAll
+  reference, seed 11 largest 113,962,328, `world_1.audit` no rule breaks).
+  Awaiting both verdicts.
+
 ## Open assumptions / problems
 
 - Auditor task #2 is blocked; loss measurement used the delivered `stage-1/app.py` directly.
