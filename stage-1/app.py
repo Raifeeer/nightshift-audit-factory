@@ -197,33 +197,6 @@ def oldest_closer(pkg, ver, ranges):
     return best
 
 
-def closeall_target(d_id, pkg, ver, a_id, cache):
-    """The oldest released version newer than `ver` outside every range of every advisory
-    the deployment is currently open to on `pkg`; when none exists, fall back to the §14
-    target for the one advisory. Choosing the version this way still adds an upgrade for
-    every exposure that has a §14 closer, so rules 3 and 4 of §1 are preserved while more
-    exposures close per upgrade. `cache` memoizes the per-(deployment, package) scan so it
-    is done once, not once per open exposure."""
-    if (d_id, pkg) not in cache:
-        ranges = [STATE["advisories"][aid]["ranges"]
-                  for aid in STATE["exposures"].get(d_id, {})
-                  if STATE["advisories"][aid]["package"] == pkg]
-        vv = parse_version(ver)
-        best = None
-        for cand in STATE["releases"].get(pkg, []):
-            if parse_version(cand) <= vv:
-                continue
-            if any(inside(cand, r) for r in ranges):
-                continue
-            if best is None or parse_version(cand) < parse_version(best):
-                best = cand
-        cache[(d_id, pkg)] = best
-    all_outside = cache[(d_id, pkg)]
-    if all_outside is not None:
-        return all_outside
-    return oldest_closer(pkg, ver, STATE["advisories"][a_id]["ranges"])
-
-
 def recompute_deployment_exposures(d_id, day) -> None:
     dep = STATE["deployments"][d_id]
     running = dep["packages"]
@@ -258,33 +231,61 @@ def exposure_weight(d_id, a_id, opened, day) -> int:
 
 
 def make_plan(day, slots):
+    fallback_cache = {}
+    adv_sev, adv_band, adv_expl = {}, {}, {}
+    for a_id, adv in STATE["advisories"].items():
+        adv_sev[a_id] = adv["severity"]
+        adv_band[a_id] = band(adv["severity"])
+        adv_expl[a_id] = adv["exploited_day"] is not None and adv["exploited_day"] <= day
     candidates = []
     for d_id in sorted(STATE["deployments"]):
         dep = STATE["deployments"][d_id]
-        _, win = settings_at(dep, day)
+        crit, win = settings_at(dep, day)
         if day % 7 not in win:
             continue
         running = dep["packages"]
-        for a_id in sorted(STATE["exposures"].get(d_id, {})):
-            adv = STATE["advisories"][a_id]
-            pkg = adv["package"]
-            if pkg not in running:
-                continue
-            w = exposure_weight(d_id, a_id, STATE["exposures"][d_id][a_id], day)
-            candidates.append((w, d_id, a_id, pkg, running[pkg]))
+        by_pkg = {}
+        for a_id in STATE["exposures"].get(d_id, {}):
+            pkg = STATE["advisories"][a_id]["package"]
+            if pkg in running:
+                by_pkg.setdefault(pkg, []).append(a_id)
+        for pkg, a_ids in by_pkg.items():
+            ver = running[pkg]
+            vv = parse_version(ver)
+            flat = [r for a_id in a_ids for r in STATE["advisories"][a_id]["ranges"]]
+            all_outside = None
+            for cand in STATE["releases"].get(pkg, []):
+                if parse_version(cand) <= vv:
+                    continue
+                if inside(cand, flat):
+                    continue
+                all_outside = cand
+                break
+            best_w, best_a, best_target = -1, None, None
+            for a_id in a_ids:
+                if all_outside is not None:
+                    target = all_outside
+                else:
+                    fb_key = (pkg, ver, a_id)
+                    if fb_key not in fallback_cache:
+                        fallback_cache[fb_key] = oldest_closer(
+                            pkg, ver, STATE["advisories"][a_id]["ranges"])
+                    target = fallback_cache[fb_key]
+                if target is None:
+                    continue
+                opened = STATE["exposures"][d_id][a_id]
+                w = crit * adv_sev[a_id] * (10 if adv_expl[a_id] else 1) \
+                    * (5 if day > opened + adv_band[a_id] else 1)
+                if best_a is None or w > best_w or (w == best_w and a_id < best_a):
+                    best_w, best_a, best_target = w, a_id, target
+            if best_a is not None:
+                candidates.append((best_w, d_id, best_a, pkg, best_target))
     candidates.sort(key=lambda x: (-x[0], x[1], x[2]))
-    cache = {}
-    upgrades, done = [], set()
-    for w, d_id, a_id, pkg, ver in candidates:
+    upgrades = []
+    for w, d_id, a_id, pkg, target in candidates:
         if len(upgrades) >= slots:
             break
-        if (d_id, pkg) in done:
-            continue
-        target = closeall_target(d_id, pkg, ver, a_id, cache)
-        if target is None:
-            continue
         upgrades.append({"deployment_id": d_id, "package": pkg, "version": target})
-        done.add((d_id, pkg))
     return {"day": day, "slots": slots, "upgrades": upgrades}
 
 

@@ -202,6 +202,20 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   (`POST /plans` 0.514 s), shipped 8/8 host, independent audit 528/528, selfcheck
   52/52, full-quarter `world_1.audit` pass.
 
+### Round 4 — builder perf fix, fallback path (applied 2026-12-20)
+
+- Round 3 fixed the common-target path but the no-closer fallback still exceeded
+  1 s (`--fixed 5.0.0`: 1.98 s) because the fallback re-scanned releases/ranges
+  per candidate and the plan iterated every open exposure. Rebuilt `make_plan` to
+  group exposures per (deployment, package), compute the escape version once per
+  pair straight from that package's advisory ids (no rescan of all 600 advisories),
+  `break` on the oldest escape, and rank one candidate per (deployment, package)
+  with an inlined weight (precomputed severity/band/exploited per advisory).
+- Verified both dense gates: `plan_perf_probe --fixed 1.9.0` → `POST /plans`
+  0.354 s, `--fixed 5.0.0` → 0.307 s, both `within_all_request_limits=True`.
+  Plan semantics unchanged (seed 11 largest loss 113,962,328). Shipped 8/8 host,
+  independent audit 528/528, selfcheck 52/52, quarter audit pass.
+
 ## Open assumptions / problems
 
 - Auditor task #2 is blocked; loss measurement used the delivered `stage-1/app.py` directly.
