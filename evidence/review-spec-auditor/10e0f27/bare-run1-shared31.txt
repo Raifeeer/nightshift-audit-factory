@@ -1,0 +1,3 @@
+SLOW 0.406 POST /plans day 175 slots 18
+SLOW 0.431 POST /plans day 176 slots 18
+OK loss 1934453424 slowest 0.431

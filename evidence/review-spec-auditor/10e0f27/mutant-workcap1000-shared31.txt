@@ -1,0 +1,1 @@
+BROKE WorldError day 3: 16 of 18 slots used while [{'deployment_id': 'd004', 'ecosystem': 'heron', 'package': 'lib003', 'version': '1!1.1'}, {'deployment_id': 'd004', 'ecosystem': 'heron', 'package': 'lib039', 'version': '3.1'}] would close ADV-0001 slowest 0.028
