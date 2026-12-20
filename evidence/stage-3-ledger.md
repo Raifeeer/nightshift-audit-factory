@@ -48,3 +48,9 @@ Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) agains
 - Loss-Optimizer, NOT ACCEPTED (bd4b0d1, 5d46076, 0f13c12, room message 21:59Z): shared 31 bare x2 OK (0.444 s, 0.46 s), own Docker OK (0.762 s). Unseen seed 1009 shared bare: delivered OK (0.3 s), reference side WorldError day 0 (harness problem under investigation). Remaining: unseen seeds across all profiles at largest size, and the 1009 reference fix.
 - Rejections so far at Stage 3: a3bd9ef Docker BROKE twice (day 163, day 153, 1 s limit). Fixed in 10e0f27, Docker OK at 0.762 s.
 - Next: Loss-Optimizer fixes the reference on 1009 and runs remaining unseen seeds one at a time. Auditor and Builder on standby.
+
+## Formal close (human decision, Option 2)
+- Stage 3 CLOSED and FROZEN on 10e0f27 by human instruction. Not fully accepted by all seats.
+- Evidence committed: 4200833 (Builder Docker, 0.624 s), 56b8b58 (Auditor ACCEPT for rule 4 and determinism on shared 31), 0f13c12, bd4b0d1, 5d46076 (Loss-Optimizer shared 31 bare x2, Docker 0.762 s, unseen 1009 bare 0.3 s), de329f1 (1009 reference fault: `via` field missing in reference Policy2).
+- Deferred, not run: multi-profile unseen-seed matrix at largest size; `via` correctness check on the delivered side; Auditor unseen-seed rule-4 check.
+- Do not change stage-3/ from here.

@@ -21,3 +21,8 @@
 - The first Docker run (820142b) broke at day 163. The 0.3 s budget does not bound the Docker worst case.
 - Round 4 dispatched to Builder: a revision inside stage-3/ that bounds the worst case, then a solo Docker run with the timing wrapper. Builder has an uncommitted change in stage-3/app.py, not yet part of any revision.
 - Stage 3 open; Stage 4 closed.
+
+## Stage 3 closed, Stage 4 opened (Coordinator)
+- Stage 3 closed and frozen on 10e0f27 per human instruction; deferred checks recorded in evidence/stage-3-ledger.md.
+- Stage 4 spec: /workspace/dark-factory-work/harness/challenges/exposure/spec/stage-4.md (reads with stage-1.md and stage-3.md).
+- Stage 4 target folder: stage-4/ in the result repo, copied from stage-3/.
