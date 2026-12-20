@@ -14,7 +14,8 @@ def timed(method, path, **kw):
     finally:
         d = time.monotonic() - t
         if d > 0.4:
-            print("SLOW", round(d, 3), method, path, flush=True)
+            body = kw.get("json") or {}
+            print("SLOW", round(d, 3), method, path, "day", body.get("day"), "slots", body.get("slots"), flush=True)
 svc._timed = timed
 try:
     w = sim.World(q, svc, 3); w.play(); sim.audit(w)
