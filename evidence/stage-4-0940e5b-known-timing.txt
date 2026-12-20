@@ -1,0 +1,7 @@
+played 85 days, current as_of=84, deployments=300
+GET /exposures as_of=84 known=None status=200 time=0.017s
+GET /exposures as_of=84 known=84 status=200 time=0.011s
+GET /exposures as_of=74 known=79 status=200 time=0.118s
+GET /summary as_of=84 known=None status=200 time=0.050s
+GET /summary as_of=84 known=84 status=200 time=0.048s
+GET /summary as_of=74 known=79 status=200 time=0.091s
