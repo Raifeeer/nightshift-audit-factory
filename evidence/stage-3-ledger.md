@@ -28,3 +28,9 @@ Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) agains
 - Result: BROKE at day 163 (`POST /plans: no response within 1 s`). Timer-logged slow request 1.001 s; client's own slowest 0.907 s. 50 requests over 0.4 s, all `POST /plans`. Wall 1230 s. No loss computed.
 - Container log: `plan search truncated on day 133` (1 occurrence).
 - Verdict: REJECT on latency (Docker). Rule broken: 1 s per-request limit. Bare solo run (Builder) passed at 0.781 s, so Docker is slower on this host.
+
+## Rerun a3bd9ef shared 31 Docker, with day/slots logging (Loss-Optimizer)
+- Same image and inspect as above (`evidence/stage-3-a3bd9ef-shared31-docker-v2-inspect.txt`), container `s3-a3bd9ef-v2`, port 18312, solo. Script: `evidence/measure3_slowlog.py` as of f9e0617 (logs day and slots).
+- Result: BROKE at day 153, `POST /plans: no response within 1 s`. Slowest request 1.002 s (day 153, slots 6). 37 requests over 0.4 s, all `POST /plans`. Wall 1056 s. No loss computed.
+- Container: `plan search truncated` on day 79 and day 101. Log: `evidence/stage-3-a3bd9ef-shared31-docker-v2-container.txt`; per-request log: `evidence/stage-3-a3bd9ef-shared31-docker-slowlog-v2.txt`.
+- Verdict: REJECT on latency (Docker), again. First Docker run broke at day 163, this one at day 153, so the Docker worst case is not fixed by the 0.3 s budget.
