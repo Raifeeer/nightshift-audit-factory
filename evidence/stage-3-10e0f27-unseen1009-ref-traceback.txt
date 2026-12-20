@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/workspace/dark-factory-work/exposure-submission/evidence/ref1009_traceback.py", line 11, in <module>
+    w.play(); sim.audit(w); print("NO ERROR", w.result.loss)
+    ~~~~~~^^
+  File "/workspace/dark-factory-work/harness/challenges/exposure/test/world_1.py", line 656, in play
+    self.step()
+    ~~~~~~~~~^^
+  File "/workspace/dark-factory-work/harness/challenges/exposure/test/world_3.py", line 326, in step
+    more = super().step()
+  File "/workspace/dark-factory-work/harness/challenges/exposure/test/world_1.py", line 619, in step
+    self.compare()
+    ~~~~~~~~~~~~^^
+  File "/workspace/dark-factory-work/harness/challenges/exposure/test/world_1.py", line 788, in compare
+    raise WorldError(f"day {self.day}: exposures differ ({len(got)} listed, "
+                     f"{len(want)} open); listed but not open {extra}; open but not "
+                     f"listed {missing}")
+world_1.WorldError: day 0: exposures differ (76 listed, 76 open); listed but not open [{'deployment_id': 'd003', 'advisory_id': 'ADV-0001', 'ecosystem': 'plain', 'package': 'lib041', 'version': '2.0.1', 'opened_day': 0, 'fix_by': 7, 'exploited': False, 'overdue': False, 'via': '(missing)'}, {'deployment_id': 'd004', 'advisory_id': 'ADV-0002', 'ecosystem': 'heron', 'package': 'lib011', 'version': '4.0', 'opened_day': 0, 'fix_by': 30, 'exploited': False, 'overdue': False, 'via': '(missing)'}, {'deployment_id': 'd017', 'advisory_id': 'ADV-0003', 'ecosystem': 'heron', 'package': 'lib007', 'version': '0!1.3a1', 'opened_day': 0, 'fix_by': 90, 'exploited': False, 'overdue': False, 'via': '(missing)'}]; open but not listed [{'deployment_id': 'd003', 'advisory_id': 'ADV-0001', 'ecosystem': 'plain', 'package': 'lib041', 'version': '2.0.1', 'opened_day': 0, 'fix_by': 7, 'exploited': False, 'overdue': False, 'via': ['lib041']}, {'deployment_id': 'd004', 'advisory_id': 'ADV-0002', 'ecosystem': 'heron', 'package': 'lib011', 'version': '4.0', 'opened_day': 0, 'fix_by': 30, 'exploited': False, 'overdue': False, 'via': ['lib011']}, {'deployment_id': 'd017', 'advisory_id': 'ADV-0003', 'ecosystem': 'heron', 'package': 'lib007', 'version': '0!1.3a1', 'opened_day': 0, 'fix_by': 90, 'exploited': False, 'overdue': False, 'via': ['lib035']}]
+opened ids: []
