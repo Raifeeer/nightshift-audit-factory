@@ -1,0 +1,42 @@
+{
+  "workspace": "/workspace/dark-factory-work/exposure-submission",
+  "sessions": 39,
+  "models": {
+    "claude-haiku-5-5": {
+      "input": 720,
+      "cache_write": 915307,
+      "cache_read": 12898013,
+      "output": 117522,
+      "first": "2026-12-20T07:19:37.477000Z",
+      "last": "2026-12-20T10:57:26.061000Z",
+      "sessions": 14
+    },
+    "claude-sonnet-5-5": {
+      "input": 786,
+      "cache_write": 1250134,
+      "cache_read": 18300874,
+      "output": 143791,
+      "first": "2026-12-20T07:19:27.201000Z",
+      "last": "2026-12-20T11:53:37.580000Z",
+      "sessions": 14
+    },
+    "deepseek-flash": {
+      "input": 213729,
+      "cache_write": 0,
+      "cache_read": 18455424,
+      "output": 130948,
+      "first": "2026-12-20T05:31:48.954000Z",
+      "last": "2026-12-20T06:49:08.249000Z",
+      "sessions": 3
+    },
+    "deepseek-v4-pro": {
+      "input": 406562,
+      "cache_write": 0,
+      "cache_read": 62078464,
+      "output": 287424,
+      "first": "2026-12-20T05:30:45.530000Z",
+      "last": "2026-12-20T07:14:49.549000Z",
+      "sessions": 8
+    }
+  }
+}
