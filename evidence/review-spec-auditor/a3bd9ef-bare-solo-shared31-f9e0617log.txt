@@ -1,0 +1,34 @@
+SLOW 0.401 POST /plans day 118 slots 6
+SLOW 0.514 GET /exposures day None slots None
+SLOW 0.402 POST /plans day 128 slots 18
+SLOW 0.401 POST /plans day 132 slots 6
+SLOW 0.41 POST /plans day 135 slots 18
+SLOW 0.405 POST /plans day 136 slots 18
+SLOW 0.527 POST /plans day 142 slots 18
+SLOW 0.418 POST /plans day 143 slots 18
+SLOW 0.42 POST /plans day 146 slots 6
+SLOW 0.485 POST /plans day 149 slots 18
+SLOW 0.42 POST /plans day 150 slots 18
+SLOW 0.424 POST /plans day 153 slots 6
+SLOW 0.421 POST /plans day 154 slots 18
+SLOW 0.529 POST /plans day 156 slots 18
+SLOW 0.435 POST /plans day 157 slots 18
+SLOW 0.4 POST /plans day 158 slots 18
+SLOW 0.507 POST /plans day 160 slots 6
+SLOW 0.456 POST /plans day 161 slots 18
+SLOW 0.742 POST /plans day 163 slots 18
+SLOW 0.57 POST /plans day 164 slots 18
+SLOW 0.417 POST /plans day 165 slots 18
+SLOW 0.453 POST /plans day 167 slots 6
+SLOW 0.442 POST /plans day 168 slots 18
+SLOW 0.417 POST /plans day 169 slots 18
+SLOW 0.636 POST /plans day 170 slots 18
+SLOW 0.471 POST /plans day 171 slots 18
+SLOW 0.438 POST /plans day 173 slots 6
+SLOW 0.576 POST /plans day 174 slots 6
+SLOW 0.441 POST /plans day 175 slots 18
+SLOW 0.423 POST /plans day 176 slots 18
+SLOW 0.544 POST /plans day 177 slots 18
+SLOW 0.539 POST /plans day 178 slots 18
+OK loss 1890258572 slowest 0.742
+wall 999s

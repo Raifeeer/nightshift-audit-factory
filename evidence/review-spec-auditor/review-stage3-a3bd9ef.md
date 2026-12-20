@@ -45,3 +45,9 @@ Command: `evidence/measure3_slowlog.py --base-url <url> --profile shared 31`
 
 `stage-3/app.py` has an uncommitted edit (PLAN_SECONDS 0.3 -> 0.2) that is not mine.
 Not committed here.
+
+## Run 2, bare, solo, script f9e0617 (per-day logging)
+
+Source: clean git archive of a3bd9ef, PORT 18403. Log: a3bd9ef-bare-solo-shared31-f9e0617log.txt, server log a3bd9ef-bare-solo-run2-server.txt. Wall 999 s.
+Result: OK, loss 1890258572, slowest 0.742 s (POST /plans day 163 slots 18), 1 truncation logged.
+The loss differs from run 1 on the same commit and seed (1890271244): the plan depends on timing.
