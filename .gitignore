@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Local data and temporaries
+*.sqlite
+*.sqlite3
+*.db-journal
+*.log
+*.tmp
+*.swp
+.cache/
+runs/
+
+# Secrets never belong here
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
