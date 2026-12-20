@@ -77,12 +77,27 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 
 ## Check results
 
-- Host mode: (pending — builder/auditor)
-- Isolated mode: (pending)
+- Host mode: 8/8 shipped pass (builder, host) — auditor host re-run pending round 2
+- Isolated mode: 8/8 shipped pass (builder) — auditor isolated re-run pending round 2
+- Builder conformance: 52/52 pass
+- Independent audit (auditor): 523/528 — 5 failures = round-1 range defect
 
 ## Rejections and changes
 
-(none yet)
+### Round 1 — auditor REJECT (revision ef8f76e)
+
+- Defect: `valid_advisory_body` accepts a range object missing the `introduced` or `fixed`
+  key as `201`, instead of `422 validation_failed` (spec §3 line 72 defines both keys; §4
+  line 85 makes a missing field 422). Repro body
+  `{"ranges":[{"introduced":"1.0.0"}],...}` (and `[{"fixed":"1.2.0"}]`, `[{}]`) returned 201.
+- Evidence: `evidence/review-spec-auditor/review.md`;
+  `evidence/review-spec-auditor/results/independent-audit-delivered.txt`
+  (`range.invalid.4`, `range.invalid.5`, `range.missing_introduced`, `range.missing_fixed`,
+  `range.missing_both`). 523/528 independent checks passed; the 5 failures are this one defect.
+  Auditor confirmed a local copy with only the fix passes 528/528.
+- Fix: require both `introduced` and `fixed` keys present (values may be null) in
+  `stage-1/app.py:656-659`.
+- Routed to builder 2026-12-20 for round 2.
 
 ## Open assumptions / problems
 
