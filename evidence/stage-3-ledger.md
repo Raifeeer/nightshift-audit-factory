@@ -8,3 +8,12 @@
   - staggered: not finished (run cut off).
 - Not measured by me: largest sizes. Builder reports standard seed 31 slowest 0.77 s vs the 1 s limit; latency headroom is the main risk.
 - Verdict: ACCEPT stage 3 (no rule broken, latency <= 0.2 s at default size). Open: largest shared/staggered latency.
+
+## Revision 58496c9, largest size, 6 runs in parallel (loss, slowest s, truncated plans from server logs; audit clean, no BROKE)
+- standard 31: 976,150,095, 0.61, 0
+- shared 31: 1,890,207,539, 0.88, 0
+- staggered 31: 1,908,111,910, 0.75, 0
+- shared 32: 1,061,158,412, 0.40, 0
+- staggered 32: 1,054,406,139, 0.29, 0
+- standard 32: 900,950,141, 0.43, 0
+Cmd: `measure3.py --largest --profile P --base-url URL SEED` against `PORT=.. python3 stage-3/app.py`. Verdict: PASS; margin risk shared 31 at 0.88 s.
