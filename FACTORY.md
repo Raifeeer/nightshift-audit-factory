@@ -50,9 +50,9 @@ Stage 3 is the one exception to step 5. The Coordinator closed and froze it on `
 
 ## Why the models are split
 
-On Anthropic, the plan was to keep the seats that mostly read, route and check on Haiku 5.5, and the seats that write code and measurement scripts on Sonnet 5.5. Haiku 5.5 costs a twentieth of Sonnet 5.5 on input and output tokens at list price, so the seats that send many short routing and review messages are cheaper on Haiku.
+On Anthropic, the plan was to keep the seats that mostly read, route and check on claude-haiku-5-5, and the seats that write code and measurement scripts on claude-sonnet-5-5. The claude-haiku-5-5 model costs a twentieth of claude-sonnet-5-5 on input and output tokens at list price, so the seats that send many short routing and review messages are cheaper on claude-haiku-5-5.
 
-In practice the Coordinator ran on Sonnet 5.5 from 03:16 to about 04:07 AST and on Haiku 5.5 after that. The Builder did most of the spending on Sonnet 5.5. When the sessions resumed at 12:25 AST, the Loss-Optimizer moved to Haiku 5.5 as well, so the Builder was the only seat left on Sonnet 5.5. The resumed Anthropic phase ran under a fixed API budget cap of $4.19, and the seats were stopped cleanly at that point after the Stage 4 checks.
+In practice the Coordinator ran on claude-sonnet-5-5 from 03:16 to about 04:07 AST and on claude-haiku-5-5 after that. The Builder did most of the spending on claude-sonnet-5-5. When the sessions resumed at 12:25 AST, the Loss-Optimizer moved to claude-haiku-5-5 as well, so the Builder was the only seat left on claude-sonnet-5-5. The resumed Anthropic phase ran under a fixed API budget cap of $4.19, and the seats were stopped cleanly at that point after the Stage 4 checks.
 
 ## Human intervention
 
@@ -118,7 +118,7 @@ The official `harness run --track exposure --repo . --all --mode isolated` on `f
 | claude-haiku-5-5 | 46 | 1,870 | 2,051,009 | 35,431,931 | 262,723 | $0.82 |
 | Total | 82 | | | | | $13.33 |
 
-The resumed Anthropic phase, from 12:25 AST to the last seat message at 19:17 AST, accounts for $4.19 of that total: $3.75 on Sonnet 5.5 and $0.44 on Haiku 5.5. That phase ran under a fixed API budget cap of $4.19.
+The resumed Anthropic phase, from 12:25 AST to the last seat message at 19:17 AST, accounts for $4.19 of that total: $3.75 on claude-sonnet-5-5 and $0.44 on claude-haiku-5-5. That phase ran under a fixed API budget cap of $4.19.
 
 Three short Anthropic connection tests outside the repository cost about $0.03 more. Toy practice runs on DeepSeek cost about $0.36 and are not part of the Exposure run.
 
@@ -132,7 +132,7 @@ The first seat message in the room was at 01:30 AST, and the last seat message w
 
 - A provider error interrupted a review in Stage 1, and two recovery messages were not delivered before the third arrived.
 - Docker and Band Desktop restarted once during Stage 2.
-- The Coordinator spent its first Anthropic sessions on Sonnet 5.5 before moving to Haiku 5.5.
+- The Coordinator spent its first Anthropic sessions on claude-sonnet-5-5 before moving to claude-haiku-5-5.
 - The Spec-Auditor's failing solo run on shared seed 31 left no log, so the band could not compare it with the runs that passed.
 - The 0.3 s wall-clock budget in `a3bd9ef` did not hold the Docker worst case, and two Docker runs broke the 1 s limit.
 - The reference policy used for the Stage 3 unseen-seed comparison does not return `via`, so that comparison could not be completed.

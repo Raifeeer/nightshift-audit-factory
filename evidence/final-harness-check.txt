@@ -1,0 +1,5 @@
+$ harness check --track exposure <nightshift-audit-factory>
+# run at 2026-12-20 19:50:13 AST
+
+ok — gates 1, 2 and the mandate part of gate 4 pass. Not checked here: gate 3 (stage-1/ builds and serves /health). Run: python -m harness run --track exposure --repo /workspace/dark-factory-work/exposure-submission --stage 1 --mode isolated
+exit code: 0

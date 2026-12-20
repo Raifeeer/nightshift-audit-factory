@@ -1,0 +1,103 @@
+$ harness run --track exposure --repo . --all --mode isolated
+# repository: nightshift-audit-factory at cec4839
+# run at 2026-12-20 19:49:22 AST
+
+stage-1/ ...
+building /workspace/dark-factory-work/exposure-submission/stage-1 ...
+  stage 1: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-1/stage-1.log)
+  stage 2: fail  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-1/stage-2.log)
+highest contiguous stage: 1
+claimed stage: 1 on the shipped checks
+report: /workspace/dark-factory-work/harness/runs/8697133d0bc1461f9a6fe4c628b51311/stage-1/report.json
+stage-2/ ...
+building /workspace/dark-factory-work/exposure-submission/stage-2 ...
+  stage 1: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-2/stage-1.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-1 ...
+  stage 2: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-2/stage-2.log)
+  stage 3: fail  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-2/stage-3.log)
+highest contiguous stage: 2
+claimed stage: 2 on the shipped checks
+report: /workspace/dark-factory-work/harness/runs/8697133d0bc1461f9a6fe4c628b51311/stage-2/report.json
+stage-3/ ...
+building /workspace/dark-factory-work/exposure-submission/stage-3 ...
+  stage 1: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-3/stage-1.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-1 ...
+  stage 2: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-3/stage-2.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-2 ...
+  stage 3: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-3/stage-3.log)
+  stage 4: fail  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-3/stage-4.log)
+highest contiguous stage: 3
+claimed stage: 3 on the shipped checks
+report: /workspace/dark-factory-work/harness/runs/8697133d0bc1461f9a6fe4c628b51311/stage-3/report.json
+stage-4/ ...
+building /workspace/dark-factory-work/exposure-submission/stage-4 ...
+  stage 1: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-4/stage-1.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-1 ...
+  stage 2: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-4/stage-2.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-2 ...
+  stage 3: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-4/stage-3.log)
+building upgrade source /workspace/dark-factory-work/exposure-submission/stage-3 ...
+  stage 4: pass  (log: runs/8697133d0bc1461f9a6fe4c628b51311/stage-4/stage-4.log)
+highest contiguous stage: 4
+claimed stage: 4 on the shipped checks
+report: /workspace/dark-factory-work/harness/runs/8697133d0bc1461f9a6fe4c628b51311/stage-4/report.json
+  stage-1/: claims stage 1 on the shipped checks
+  stage-2/: claims stage 2 on the shipped checks
+  stage-3/: claims stage 3 on the shipped checks
+  stage-4/: claims stage 4 on the shipped checks
+summary: /workspace/dark-factory-work/harness/runs/8697133d0bc1461f9a6fe4c628b51311/summary.json
+NOTE: this run only includes a portion of the full tests that are applied before judging; this is meant to provide directional feedback, and ultimately you may not pass the stage with the full set of tests.
+exit code: 0
+
+# pytest result line of each suite log in this run
+stage-1/stage-1.log    8 passed, 1 warning in 0.36s
+stage-1/stage-2.log    1 failed, 2 warnings in 0.11s
+stage-2/stage-1.log    8 passed, 1 warning in 0.39s
+stage-2/stage-2.log    12 passed, 1 warning in 2.09s
+stage-2/stage-3.log    1 failed, 2 warnings in 0.12s
+stage-3/stage-1.log    8 passed, 1 warning in 0.37s
+stage-3/stage-2.log    12 passed, 1 warning in 1.62s
+stage-3/stage-3.log    6 passed, 1 warning in 0.32s
+stage-3/stage-4.log    1 failed, 1 warning in 0.12s
+stage-4/stage-1.log    8 passed, 1 warning in 0.37s
+stage-4/stage-2.log    12 passed, 1 warning in 1.68s
+stage-4/stage-3.log    6 passed, 1 warning in 0.33s
+stage-4/stage-4.log    6 passed, 2 warnings in 2.71s
+
+# summary.json
+{
+  "track": "exposure",
+  "folders": {
+    "1": {
+      "claimed": true,
+      "share": 1.0,
+      "overshoot": null,
+      "highest_contiguous": 1,
+      "report": "stage-1/report.json"
+    },
+    "2": {
+      "claimed": true,
+      "share": 1.0,
+      "overshoot": null,
+      "highest_contiguous": 2,
+      "report": "stage-2/report.json"
+    },
+    "3": {
+      "claimed": true,
+      "share": 1.0,
+      "overshoot": null,
+      "highest_contiguous": 3,
+      "report": "stage-3/report.json"
+    },
+    "4": {
+      "claimed": true,
+      "share": 1.0,
+      "overshoot": null,
+      "highest_contiguous": 4,
+      "report": "stage-4/report.json"
+    }
+  },
+  "run_id": "8697133d0bc1461f9a6fe4c628b51311",
+  "mode": "isolated",
+  "preview": true
+}
