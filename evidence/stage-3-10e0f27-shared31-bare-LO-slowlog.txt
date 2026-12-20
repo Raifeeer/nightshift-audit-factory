@@ -1,0 +1,6 @@
+SLOW 0.414 POST /deployments/d281/scans day 109 slots None
+SLOW 0.444 POST /plans day 157 slots 18
+SLOW 0.409 POST /plans day 162 slots 18
+SLOW 0.429 POST /plans day 175 slots 18
+SLOW 0.425 POST /plans day 177 slots 18
+OK loss 1934453424 slowest 0.444

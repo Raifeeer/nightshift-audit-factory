@@ -34,3 +34,10 @@ Each row is a separate run of `measure3.py` (printed slowest, 2 decimals) agains
 - Result: BROKE at day 153, `POST /plans: no response within 1 s`. Slowest request 1.002 s (day 153, slots 6). 37 requests over 0.4 s, all `POST /plans`. Wall 1056 s. No loss computed.
 - Container: `plan search truncated` on day 79 and day 101. Log: `evidence/stage-3-a3bd9ef-shared31-docker-v2-container.txt`; per-request log: `evidence/stage-3-a3bd9ef-shared31-docker-slowlog-v2.txt`.
 - Verdict: REJECT on latency (Docker), again. First Docker run broke at day 163, this one at day 153, so the Docker worst case is not fixed by the 0.3 s budget.
+
+## Revision 10e0f27, shared seed 31, largest, bare solo (Loss-Optimizer)
+- Server: `git archive 10e0f27 stage-3` into /tmp/opencode/s3c, `STATE_PATH`/`IDEM_PATH` set to a /tmp dir, PORT 18510, started with setsid.
+- Command: `harness/.venv/bin/python evidence/measure3_slowlog.py --base-url http://127.0.0.1:18510 --profile shared 31`
+- Log: `evidence/stage-3-10e0f27-shared31-bare-LO-slowlog.txt`
+- Result: OK, loss 1934453424, slowest 0.444 s (POST /plans day 157). Builder Docker run gave same loss.
+- Not yet: second bare run, unseen seeds, own Docker run.
