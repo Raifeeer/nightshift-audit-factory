@@ -234,3 +234,8 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 - Seed 11 largest: reference 199,469,800 -> delivered 113,962,328 (42.87%), equals CloseAll reference; slowest response 0.092-0.122 s; no rule broken (world_1.audit passed).
 - Seeds 11,12,21,22 largest: mean gap closed 41.65% (seed 22: 317,613,569 -> 173,760,965, 45.29%).
 - Verdict: ACCEPT.
+
+## Stage 1 closed (coordinator, 2026-12-20)
+
+- Accepted revision: `d1d2d51` (stage-1/ frozen). Rounds: 4. Spec-Auditor ACCEPT (fcafc44), Loss-Optimizer ACCEPT (bdb9fed).
+- Checks: shipped host 8/8, isolated 8/8, independent suite 528/528, dense plan probes 0.35 s / 0.31 s, quarter audit pass.
