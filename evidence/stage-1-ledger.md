@@ -163,7 +163,21 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   now reports `within_all_request_limits=True` (POST /plans 0.514 s, was 27.805 s); plan
   semantics unchanged (largest seed 11 loss stays 113,962,328). Builder re-verified shipped
   8/8, independent 528/528, selfcheck 52/52, quarter audit pass.
-- Routed to auditor and loss-optimizer 2026-12-20 for round-3 recheck. (pending)
+- Routed to auditor and loss-optimizer 2026-12-20 for round-3 recheck.
+
+### Round 3 rejection (auditor)
+
+- Common-target latency fix VERIFIED (POST /plans 0.550 s vs 27.8 s; 528/528 independent,
+  8/8 shipped, restart + quarter audit pass). But the no-closer FALLBACK path still exceeds
+  1 s: `POST /plans` 1.980 s when no advisory has a released closing version (advisory range
+  `fixed=5.0.0` unreleased, allowed by §7). Cause: when the memoized common target is None,
+  `closeall_target` calls `oldest_closer` per candidate (`stage-1/app.py:224`), rescanning
+  releases/ranges per advisory (600 candidates/deployment, no closer). Fix: cache the
+  fallback per plan request by `(package, running_version, advisory_id)` and/or precompute
+  parsed ranges/releases; or revert to §14. Gate: both `--fixed 1.9.0` and `--fixed 5.0.0`
+  must report `within_all_request_limits=True`. Evidence:
+  `evidence/review-spec-auditor/review-round3.md`, `results/round3/` (commit 91423a8).
+- Routed to builder 2026-12-20 for round 4.
 
 ### Round 2 — builder fix + CloseAll (applied 2026-12-20)
 
