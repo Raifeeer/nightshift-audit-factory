@@ -1,0 +1,12 @@
+SLOW 0.432 POST /plans day 93 slots 18
+SLOW 0.471 POST /plans day 100 slots 18
+SLOW 0.461 POST /plans day 104 slots 6
+SLOW 0.527 POST /plans day 107 slots 18
+SLOW 0.557 POST /plans day 108 slots 18
+SLOW 0.449 GET /exposures day None slots None
+SLOW 0.459 POST /plans day 111 slots 6
+SLOW 0.466 POST /plans day 114 slots 18
+SLOW 0.463 POST /plans day 115 slots 18
+SLOW 0.584 POST /plans day 118 slots 6
+SLOW 2.208 POST /deployments/d110/scans day 119 slots None
+BROKE WorldError POST /deployments/d110/scans: no response within 1 s slowest 0.584
