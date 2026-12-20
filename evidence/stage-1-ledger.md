@@ -227,3 +227,10 @@ This is a concrete, rule-preserving improvement the builder can adopt.
 ## Open assumptions / problems
 
 - Auditor task #2 is blocked; loss measurement used the delivered `stage-1/app.py` directly.
+
+## Round 4 loss re-measurement (Loss-Optimizer, d1d2d51)
+
+- Command: `../harness/.venv/bin/python evidence/measure_delivered.py 11 12 21 22 --largest` and `... 11 --largest`.
+- Seed 11 largest: reference 199,469,800 -> delivered 113,962,328 (42.87%), equals CloseAll reference; slowest response 0.092-0.122 s; no rule broken (world_1.audit passed).
+- Seeds 11,12,21,22 largest: mean gap closed 41.65% (seed 22: 317,613,569 -> 173,760,965, 45.29%).
+- Verdict: ACCEPT.
