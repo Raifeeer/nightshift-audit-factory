@@ -2,18 +2,22 @@
 
 Nightshift Audit Factory is a four-seat software factory that ran in one Band Desktop room and built the Exposure service for the Dark Factory Hackathon by Starfield Labs. The seats are Coordinator, Builder, Spec-Auditor and Loss-Optimizer. Each one runs OpenCode and commits under its own git identity, so the history shows which seat did what.
 
-The service tracks which software an organization's deployments run, which published advisories that software is exposed to, and which upgrades to schedule each day with the maintenance slots available. It is a Python standard library HTTP service with a small browser dashboard, packaged with a Dockerfile per stage.
+The service tracks which software an organization's deployments run, which published advisories that software is exposed to, and which upgrades to schedule each day with the maintenance slots available. It is a Python standard library HTTP service with a small browser dashboard, packaged with a Dockerfile per stage. Stage 4 adds advisory amendments and withdrawals, late scans, risk acceptances and reads at a chosen knowledge point.
 
 ## Status
 
-| Stage | Folder | Formal close by Coordinator | Shipped checks, `--mode isolated` |
-|---|---|---|---|
-| 1 | `stage-1/` | Closed at `d1d2d51` after 4 rounds (`128e257`) | stage 1: 8/8. Stage 2 suite fails, as expected for a stage-1 folder |
-| 2 | `stage-2/` | Closed at `6667417` after 1 round (`f6b034f`) | stage 1: 8/8, stage 2: 12/12. Stage 3 suite fails, as expected |
-| 3 | `stage-3/` | Not closed. In round 1 latency review | stage 1: 8/8, stage 2: 12/12, stage 3: 6/6 |
-| 4 | none | Not started | none |
+| Stage | Folder | Revision in the folder | Formal status | Shipped checks, `--mode isolated` |
+|---|---|---|---|---|
+| 1 | `stage-1/` | `d1d2d51` | Closed by the Coordinator after 4 rounds (`128e257`) | stage 1: 8/8 |
+| 2 | `stage-2/` | `6667417` | Closed by the Coordinator after 1 round (`f6b034f`) | stage 1: 8/8, stage 2: 12/12 |
+| 3 | `stage-3/` | `10e0f27` | Closed and frozen by the Coordinator at 18:07 AST (`c071d7c`), with two checks recorded as deferred | stage 1: 8/8, stage 2: 12/12, stage 3: 6/6 |
+| 4 | `stage-4/` | `0940e5b` | Built at 18:22 AST and reviewed in part; not formally accepted | stage 1: 8/8, stage 2: 12/12, stage 3: 6/6, stage 4: 6/6 |
 
-Stage 3 passes every shipped check, but the Spec-Auditor rejected it on latency at 06:34 AST. In the auditor's own solo run of shared seed 31 at the largest size, inside Docker, one `POST /plans` took longer than the 1 s limit. The Builder and Loss-Optimizer runs of the same seed stayed under 1 s (0.894 s solo, 0.88 s and 0.915 s in parallel runs). The Builder could not reproduce the failure and committed a per-request timing log in `053d6b0`. The dispute was still open when the Anthropic credit balance ran out at 07:53 AST, and the seats stopped there.
+The official harness run `harness run --track exposure --repo . --all --mode isolated` on commit `fb5b9df` built all four folders in Docker on an internal network and reported every folder as claimed, each with a share of 1.0. A folder that fails the next stage's suite is expected, because each folder only holds its own stage.
+
+Stage 3 had been rejected on latency earlier in the day. The Spec-Auditor's solo Docker run of shared seed 31 on `58496c9` went over the 1 s limit, and a later revision, `a3bd9ef`, failed the same Docker run twice (slowest 1.001 s and 1.002 s). The Builder then replaced the plan search budget with a work-count bound in `10e0f27`. On that revision the Builder's solo Docker run of shared seed 31 finished with loss 1,934,453,424 and a slowest request of 0.624 s, the Loss-Optimizer's solo Docker run gave the same loss with 0.762 s, and its two bare runs measured 0.444 s and 0.46 s. The Spec-Auditor accepted `10e0f27` for rule 4 and determinism on shared seed 31 (`56b8b58`). The Coordinator closed and froze Stage 3 on that evidence and recorded two deferred items: the largest-size matrix of unseen seeds across all profiles, and a check that the delivered `via` values are correct.
+
+Stage 4 was built on `0940e5b`. The Spec-Auditor's interim review (`8d44a31`) found no rejection on the clauses it probed and caught a mutant with a 15-day late-scan window, while leaving weight 0, `accepted_until`, the planner's handling of accepted exposures, the stage 3 import floor, restart survival and a fresh Docker build unverified. The Loss-Optimizer ran the largest size on standard seed 2001 (`f40bfe1`): the world 4 audit was clean, loss was 1,086,610,076 and the slowest request took 0.712 s. Its timing of `known` reads at 300 deployments (`fb5b9df`) measured between 0.011 s and 0.118 s. The Anthropic phase of the run worked under a fixed API budget cap of $4.19, and the seats stopped after these Stage 4 checks.
 
 The shipped checks are only part of the suites the judges run, so a green run here is directional.
 
@@ -45,18 +49,25 @@ Stage 2, accepted revision `6667417`, against the stage 2 starting policy, on un
 | 31 | largest | 151,420,463 | 77,797,396 | 48.62% |
 | 32 | largest | 187,596,678 | 106,778,010 | 43.08% |
 
-Stage 3, revision `58496c9`, largest size, Loss-Optimizer runs with six servers in parallel:
+Stage 3, frozen revision `10e0f27`, largest size, shared profile:
 
-| Profile | Seed | Loss | Slowest request | Truncated plans |
-|---|---|---|---|---|
-| standard | 31 | 976,150,095 | 0.61 s | 0 |
-| standard | 32 | 900,950,141 | 0.43 s | 0 |
-| shared | 31 | 1,890,207,539 | 0.88 s | 0 |
-| shared | 32 | 1,061,158,412 | 0.40 s | 0 |
-| staggered | 31 | 1,908,111,910 | 0.75 s | 0 |
-| staggered | 32 | 1,054,406,139 | 0.29 s | 0 |
+| Seed | Run | Loss | Slowest request |
+|---|---|---|---|
+| 31 | Builder, solo, Docker (`4200833`) | 1,934,453,424 | 0.624 s |
+| 31 | Loss-Optimizer, solo, bare, run 1 (`0f13c12`) | 1,934,453,424 | 0.444 s |
+| 31 | Loss-Optimizer, solo, bare, run 2 (`bd4b0d1`) | 1,934,453,424 | 0.46 s |
+| 31 | Loss-Optimizer, solo, Docker | 1,934,453,424 | 0.762 s |
+| 1009 (unseen) | Loss-Optimizer, bare | 1,136,800,596 | 0.3 s |
 
-The stage 3 specification gives no starting policy, and the stage 2 policy cannot play the stage 3 world, so there is no reduction figure for stage 3.
+The stage 3 specification gives no starting policy, and the stage 2 policy cannot play the stage 3 world, so there is no reduction figure for stage 3. On unseen seed 1009 the reference side of the measurement script failed on day 0 because the reference policy does not return the `via` field; the delivered service finished the same run (`de329f1`).
+
+Stage 4, revision `0940e5b`, largest size, Loss-Optimizer:
+
+| Profile | Seed | Loss | Slowest request |
+|---|---|---|---|
+| standard | 2001 | 1,086,610,076 | 0.712 s |
+
+There is no stage 4 starting-policy reference, so there is no reduction figure for stage 4 either.
 
 ## Reproduce the verification
 
@@ -67,28 +78,4 @@ From the harness directory, with Docker running:
 .venv/bin/python -m harness run --track exposure --repo /path/to/nightshift-audit-factory --all --mode isolated
 ```
 
-To run the stage 3 service by hand, follow `stage-3/RUN.md`:
-
-```sh
-cd stage-3
-docker build -t exposure-stage-3 .
-docker run -p 8080:8080 -e PORT=8080 exposure-stage-3
-```
-
-Then open `http://localhost:8080/dashboard`. The dashboard asks for the ops token.
-
-## Repository layout
-
-```text
-README.md        this file
-FACTORY.md       seats, design choices, costs, failures caught, lessons
-mandates/        one mandate per seat, named after the seat
-room.json        full session download of the Band room, unchanged
-usage.json       tokens per model, taken from the OpenCode session database
-stage-1/         stage 1 service
-stage-2/         stage 1 carried forward and extended for stage 2
-stage-3/         stage 2 carried forward and extended for stage 3
-evidence/        ledgers, independent audit scripts and reviews, loss measurements
-```
-
-`FACTORY.md` explains how the seats split the work, what each of the 6 human messages in the room was for, and the bad results the reviewers caught.
+Each stage folder has its own `RUN.md` with the build and run instructions for that stage. Review evidence and measurement logs are in `evidence/`, and `FACTORY.md` describes the seats, the review loop, costs and the results each reviewer rejected.
