@@ -1,0 +1,7 @@
+building /workspace/dark-factory-work/exposure-submission/stage-1 ...
+  stage 1: pass  (log: /workspace/dark-factory-work/band-work/checks/audit-r4-iso/stage-1.log)
+  stage 2: fail  (log: /workspace/dark-factory-work/band-work/checks/audit-r4-iso/stage-2.log)
+highest contiguous stage: 1
+claimed stage: 1 on the shipped checks
+report: /workspace/dark-factory-work/band-work/checks/audit-r4-iso/report.json
+NOTE: this run only includes a portion of the full tests that are applied before judging; this is meant to provide directional feedback, and ultimately you may not pass the stage with the full set of tests.
