@@ -1,0 +1,2 @@
+== profile=shared seed=1009 largest port=18521
+shared 1009 {'ref': "BROKE WorldError: day 0: exposures differ (76 listed, 76 open); listed but not open [{'deployment_id': 'd003', 'advisory_id': 'ADV-0001', 'ecosystem': 'plain', 'package': 'lib041', 'version': '2.0.1', 'opened_day': 0, ", 'delivered': (1136800596, 0.3)}

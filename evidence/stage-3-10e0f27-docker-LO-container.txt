@@ -1,0 +1,15 @@
+exposure stage-3 listening on 0.0.0.0:8080
+plan search truncated on day 55
+plan search truncated on day 58
+plan search truncated on day 62
+plan search truncated on day 65
+plan search truncated on day 69
+plan search truncated on day 72
+plan search truncated on day 80
+plan search truncated on day 87
+plan search truncated on day 103
+plan search truncated on day 105
+plan search truncated on day 110
+plan search truncated on day 119
+plan search truncated on day 133
+plan search truncated on day 155
