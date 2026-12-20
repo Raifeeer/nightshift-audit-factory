@@ -26,7 +26,7 @@ from harness import docker_driver as dd  # noqa: E402
 ORDER = [
     ("plain", "1.9.0", "1.10.0"),
     ("wren", "1.0.0-alpha", "1.0.0"),
-    ("wren", "1.0.0-alpha.1", "1.0.0-alpha.beta"),
+    ("wren", "1.0.0-alpha.beta", "1.0.0-alpha.1"),  # spec: numeric id is newer than alphanumeric
     ("wren", "1.0.0-beta.2", "1.0.0-beta.11"),
     ("wren", "1.0.0-rc.1", "1.0.0"),
     ("heron", "9.0", "1!0.1"),
