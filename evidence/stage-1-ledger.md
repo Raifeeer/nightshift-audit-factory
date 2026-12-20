@@ -15,14 +15,14 @@ Spec: /workspace/dark-factory-work/harness/challenges/exposure/spec/stage-1.md
 
 ### Round 1
 
-- Builder delivers initial implementation.
+- Builder delivers initial implementation (see `stage-1-checks.md`).
 - Auditor conformance review: (pending)
 - Loss-optimizer measurement: (pending)
 
 ## Check results
 
-- Host mode: (pending)
-- Isolated mode: (pending)
+- Host mode: pass — 8/8 shipped + 52/52 builder conformance + restart + quarter audit
+- Isolated mode: pass — 8/8 shipped
 
 ## Rejections and changes
 
