@@ -1,0 +1,9 @@
+boot_healthy=0.653s
+reset status=204 elapsed=0.009s
+setup=max_request_latency=0.169s (/deployments/d299/scans)
+GET /summary status=200 elapsed=0.399s within_limit=True
+GET /exposures?limit=500 status=200 elapsed=0.365s within_limit=True
+POST /plans status=201 elapsed=1.980s within_limit=False
+GET /summary status=200 elapsed=0.404s within_limit=True
+scenario fixed=5.0.0 data_volume=300deployments/30packages/300releases/600advisories/30packages_per_deployment/day0; open_exposures=180000
+within_all_request_limits=False

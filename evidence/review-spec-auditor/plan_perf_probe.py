@@ -25,6 +25,9 @@ LIMIT = 1.0
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default="/workspace/dark-factory-work/exposure-submission/stage-1")
+    ap.add_argument("--fixed", default="1.9.0",
+                    help="advisory fixed version; 1.9.0 is released and closes all, "
+                         "5.0.0 is unreleased so no advisory has a closer")
     args = ap.parse_args()
 
     image = container = None
@@ -70,7 +73,7 @@ def main():
             p = pkgs[a % 30]
             r = post("/advisories", feed, {
                 "advisory_id": f"A{a:04}", "package": p,
-                "ranges": [{"introduced": "1.0.0", "fixed": "1.9.0"}],
+                "ranges": [{"introduced": "1.0.0", "fixed": args.fixed}],
                 "severity": 50, "likelihood": 100, "day": 0})
             assert r.status_code == 201, (r.status_code, r.text[:100])
             if last["elapsed"] > max_setup[0]:
@@ -101,8 +104,9 @@ def main():
             failed = failed or not ok
             print(f"{method} {path} status={resp.status_code} elapsed={elapsed:.3f}s "
                   f"within_limit={ok}")
-        print(f"data_volume=300deployments/30packages/300releases/600advisories/"
-              f"30packages_per_deployment/day0; open_exposures=180000")
+        print(f"scenario fixed={args.fixed} data_volume=300deployments/30packages/"
+              f"300releases/600advisories/30packages_per_deployment/day0; "
+              f"open_exposures=180000")
         print(f"within_all_request_limits={not failed}")
         c.close()
         return 0 if not failed else 1
