@@ -62,6 +62,28 @@ Commands:
 ACCEPT. The delivered service implements the §14 starting policy exactly and breaks no
 rule; it is comfortably inside the 1 s per-request limit.
 
+### Round-2/3 loss re-measurement (CloseAll adopted)
+
+After the builder adopted CloseAll (round 2) and fixed the /plans latency (round 3), the
+delivered loss now matches the CloseAll reference exactly, beating the §14 starting policy
+(the zero mark) by 31–43%.
+
+| seed | sizes (dep/teams/pkgs/adv/days) | §14 reference loss | delivered loss | gap closed | slowest |
+|---|---|---|---|---|---|
+| 1 | 200/8/60/400/90 | 71,929,400 | 49,585,446 | 31.06% | 0.034 s |
+| 2 | 200/8/60/400/90 | 71,666,129 | 42,082,963 | 41.28% | 0.043 s |
+| 3 | 200/8/60/400/90 | 79,355,806 | 53,129,177 | 33.05% | 0.057 s |
+| 4 | 200/8/60/400/90 | 65,829,032 | 40,147,840 | 39.01% | 0.057 s |
+| 5 | 200/8/60/400/90 | 69,922,675 | 39,538,623 | 43.45% | 0.057 s |
+| 11 | 300/20/100/600/180 (largest) | 199,469,800 | 113,962,328 | 42.87% | 0.152 s |
+| 12 | 300/20/100/600/180 (largest) | 236,233,780 | 152,697,123 | 35.36% | 0.212 s |
+
+- Delivered loss == CloseAll reference loss on every seed (integers identical).
+- Slowest response 0.212 s, well within the 1 s limit (the round-3 latency fix held).
+- Rules broken: none (`world_1.audit` passed on every quarter).
+- Verdict: ACCEPT (round 3). CloseAll is a valid better-than-§14 plan; the latency fix
+  preserved the loss exactly.
+
 ## Better plan decisions (proposed to coordinator for the builder)
 
 The §14 starting policy upgrades one advisory at a time: when it closes the highest-weight
