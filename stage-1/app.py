@@ -11,6 +11,7 @@ SIGKILL. Every mutation is persisted before its response is sent.
 from __future__ import annotations
 
 import hashlib
+import functools
 import json
 import os
 import re
@@ -56,6 +57,7 @@ def is_version(s) -> bool:
     return isinstance(s, str) and bool(VERSION_RE.fullmatch(s))
 
 
+@functools.lru_cache(maxsize=None)
 def parse_version(s):
     return tuple(int(x) for x in s.split("."))
 
@@ -195,25 +197,30 @@ def oldest_closer(pkg, ver, ranges):
     return best
 
 
-def closeall_target(d_id, pkg, ver, a_id):
+def closeall_target(d_id, pkg, ver, a_id, cache):
     """The oldest released version newer than `ver` outside every range of every advisory
     the deployment is currently open to on `pkg`; when none exists, fall back to the §14
     target for the one advisory. Choosing the version this way still adds an upgrade for
     every exposure that has a §14 closer, so rules 3 and 4 of §1 are preserved while more
-    exposures close per upgrade."""
-    ranges = [STATE["advisories"][aid]["ranges"] for aid in STATE["exposures"].get(d_id, {})
-              if STATE["advisories"][aid]["package"] == pkg]
-    vv = parse_version(ver)
-    best = None
-    for cand in STATE["releases"].get(pkg, []):
-        if parse_version(cand) <= vv:
-            continue
-        if any(inside(cand, r) for r in ranges):
-            continue
-        if best is None or parse_version(cand) < parse_version(best):
-            best = cand
-    if best is not None:
-        return best
+    exposures close per upgrade. `cache` memoizes the per-(deployment, package) scan so it
+    is done once, not once per open exposure."""
+    if (d_id, pkg) not in cache:
+        ranges = [STATE["advisories"][aid]["ranges"]
+                  for aid in STATE["exposures"].get(d_id, {})
+                  if STATE["advisories"][aid]["package"] == pkg]
+        vv = parse_version(ver)
+        best = None
+        for cand in STATE["releases"].get(pkg, []):
+            if parse_version(cand) <= vv:
+                continue
+            if any(inside(cand, r) for r in ranges):
+                continue
+            if best is None or parse_version(cand) < parse_version(best):
+                best = cand
+        cache[(d_id, pkg)] = best
+    all_outside = cache[(d_id, pkg)]
+    if all_outside is not None:
+        return all_outside
     return oldest_closer(pkg, ver, STATE["advisories"][a_id]["ranges"])
 
 
@@ -261,20 +268,20 @@ def make_plan(day, slots):
         for a_id in sorted(STATE["exposures"].get(d_id, {})):
             adv = STATE["advisories"][a_id]
             pkg = adv["package"]
-            ver = running.get(pkg)
-            if ver is None:
-                continue
-            target = closeall_target(d_id, pkg, ver, a_id)
-            if target is None:
+            if pkg not in running:
                 continue
             w = exposure_weight(d_id, a_id, STATE["exposures"][d_id][a_id], day)
-            candidates.append((w, d_id, a_id, pkg, target))
+            candidates.append((w, d_id, a_id, pkg, running[pkg]))
     candidates.sort(key=lambda x: (-x[0], x[1], x[2]))
+    cache = {}
     upgrades, done = [], set()
-    for w, d_id, a_id, pkg, target in candidates:
+    for w, d_id, a_id, pkg, ver in candidates:
         if len(upgrades) >= slots:
             break
         if (d_id, pkg) in done:
+            continue
+        target = closeall_target(d_id, pkg, ver, a_id, cache)
+        if target is None:
             continue
         upgrades.append({"deployment_id": d_id, "package": pkg, "version": target})
         done.add((d_id, pkg))

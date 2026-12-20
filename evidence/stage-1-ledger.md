@@ -145,6 +145,18 @@ This is a concrete, rule-preserving improvement the builder can adopt.
   checks 8/8 (host + isolated), independent audit 528/528, builder selfcheck 52/52,
   SIGKILL restart persistence, and full-quarter `world_1.audit` (no rule breaks).
 
+### Round 3 — builder perf fix (applied 2026-12-20)
+
+- `make_plan` was recomputing the CloseAll target once per open exposure and
+  re-parsing version strings each call, which made `POST /plans` take 27.8 s in an
+  allowed dense state. Fixed: `parse_version` is now `functools.lru_cache`d, and
+  the per-(deployment, package) target is memoized so it is computed once, not once
+  per exposure; the §14 fallback is only computed when no common-escape version
+  exists. Plan semantics unchanged (seed 11 largest loss stays 113,962,328).
+- Verified: `plan_perf_probe.py` reports `within_all_request_limits=True`
+  (`POST /plans` 0.514 s), shipped 8/8 host, independent audit 528/528, selfcheck
+  52/52, full-quarter `world_1.audit` pass.
+
 ## Open assumptions / problems
 
 - Auditor task #2 is blocked; loss measurement used the delivered `stage-1/app.py` directly.
