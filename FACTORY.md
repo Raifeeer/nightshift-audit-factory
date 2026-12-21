@@ -52,7 +52,7 @@ Stage 3 is the one exception to step 5. The Coordinator closed and froze it on `
 
 On Anthropic, the plan was to keep the seats that mostly read, route and check on claude-haiku-5-5, and the seats that write code and measurement scripts on claude-sonnet-5-5. The claude-haiku-5-5 model costs a twentieth of claude-sonnet-5-5 on input and output tokens at list price, so the seats that send many short routing and review messages are cheaper on claude-haiku-5-5.
 
-In practice the Coordinator ran on claude-sonnet-5-5 from 03:16 to about 04:07 AST and on claude-haiku-5-5 after that. The Builder did most of the spending on claude-sonnet-5-5. When the sessions resumed at 12:25 AST, the Loss-Optimizer moved to claude-haiku-5-5 as well, so the Builder was the only seat left on claude-sonnet-5-5. The resumed Anthropic phase ran under a fixed API budget cap of $4.19, and the seats were stopped cleanly at that point after the Stage 4 checks.
+In practice the Coordinator ran on claude-sonnet-5-5 from 03:16 to about 04:07 AST and on claude-haiku-5-5 after that. The Builder did most of the spending on claude-sonnet-5-5. When the sessions resumed at 12:25 AST, the Loss-Optimizer moved to claude-haiku-5-5 as well, so the Builder was the only seat left on claude-sonnet-5-5. The resumed Anthropic phase spent $4.19 of the $13.33 total, and the seats stopped after the Stage 4 checks without a formal Stage 4 close.
 
 ## Human intervention
 
@@ -118,7 +118,7 @@ The official `harness run --track exposure --repo . --all --mode isolated` on `f
 | claude-haiku-5-5 | 46 | 1,870 | 2,051,009 | 35,431,931 | 262,723 | $0.82 |
 | Total | 82 | | | | | $13.33 |
 
-The resumed Anthropic phase, from 12:25 AST to the last seat message at 19:17 AST, accounts for $4.19 of that total: $3.75 on claude-sonnet-5-5 and $0.44 on claude-haiku-5-5. That phase ran under a fixed API budget cap of $4.19.
+The resumed Anthropic phase, from 12:25 AST to the last seat message at 19:17 AST, accounts for $4.19 of that total: $3.75 on claude-sonnet-5-5 and $0.44 on claude-haiku-5-5.
 
 Three short Anthropic connection tests outside the repository cost about $0.03 more. Toy practice runs on DeepSeek cost about $0.36 and are not part of the Exposure run.
 
@@ -144,4 +144,4 @@ The first seat message in the room was at 01:30 AST, and the last seat message w
 - A loss reviewer with a reference policy turned a correct but unimproved Stage 1 into one that loses 31% to 43% less.
 - A latency verdict needs a saved per-request log and the run conditions (container limits, core count, solo or parallel). Without them the seats argued about numbers they could not reproduce.
 - Bounding a search by work count instead of wall-clock time made the Stage 3 worst case reproducible across bare and Docker runs.
-- A fixed budget works better when it is planned per stage from the start, with the leanest checks assigned first.
+- Model spend works better when it is planned per stage from the start, with the leanest checks assigned first.
